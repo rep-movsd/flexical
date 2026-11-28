@@ -1,5 +1,6 @@
 import { Component, type ComponentChildren } from "preact";
 import { AppContext, type AppContextValue } from "../context";
+import { gameDateString } from "../time";
 import { Icon, type IconName } from "./icons";
 
 interface NavItem {
@@ -16,8 +17,8 @@ const ITEMS: NavItem[] = [
 ];
 
 /**
- * App frame. A single sticky top bar for every viewport: the brand on the left,
- * the nav items and account control as icons on the right.
+ * App frame. On phones it's a minimal bar (the game date + account) with the
+ * game filling the rest; on desktop it keeps the full sticky nav.
  */
 export class Shell extends Component<{ children?: ComponentChildren }> {
   static contextType = AppContext;
@@ -26,9 +27,42 @@ export class Shell extends Component<{ children?: ComponentChildren }> {
     const ctx = this.context as AppContextValue | null;
     const path = ctx?.store.path ?? "/";
     const session = ctx?.store.session ?? null;
+    const mobile = ctx?.store.mobile ?? false;
     // The game board uses the full screen width; other pages stay narrow.
     const wide = path === "/" || path.startsWith("/play");
     const accountLabel = session?.username ?? "Sign in";
+
+    if (mobile) {
+      let title = "Today";
+      if (path.startsWith("/play/")) {
+        const date = path.slice("/play/".length);
+        title = date === gameDateString() ? "Today" : date;
+      }
+      return (
+        <div class="shell">
+          <header class="mtopbar">
+            {wide ? (
+              <span class="mtopbar__title">{title}</span>
+            ) : (
+              <a href="/" class="mtopbar__back" aria-label="Back" title="Back">
+                <Icon name="back" size={20} />
+              </a>
+            )}
+            {wide && (
+              <a
+                href={session ? "/profile" : "/signin"}
+                class="mtopbar__account"
+                title={accountLabel}
+                aria-label={accountLabel}
+              >
+                <Icon name="account" size={20} />
+              </a>
+            )}
+          </header>
+          <main class={wide ? "content content--mgame" : "content"}>{this.props.children}</main>
+        </div>
+      );
+    }
 
     return (
       <div class="shell">

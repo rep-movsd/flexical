@@ -13,6 +13,7 @@ import { Icon } from "../components/icons";
 import { Timer } from "../components/Timer";
 import { HareOverlay } from "../components/HareOverlay";
 import { Modal } from "../components/Modal";
+import { MobileDrawer } from "../components/MobileDrawer";
 
 /** The timed attempt lasts three minutes. */
 const HARE_MS = 3 * 60 * 1000;
@@ -24,6 +25,20 @@ interface HareState {
   /** Words found when the timed window ended (the hare boundary). */
   hareCount: number;
   done: boolean;
+}
+
+/** ok = accepted, warn = already found, err = invalid. */
+type MsgTone = "ok" | "warn" | "err";
+
+/** A submission result: a colored word on mobile, a flash sentence on desktop. */
+interface Message {
+  /** Sentence for the desktop flash. */
+  text: string;
+  /** The submitted word (uppercase); empty for non-word messages. */
+  word: string;
+  tone: MsgTone;
+  /** Points awarded, when the word was accepted. */
+  points?: number;
 }
 
 function hareKey(gameId: string): string {
@@ -63,7 +78,7 @@ interface State {
   /** Which found-words body is shown. */
   view: FoundView;
   draft: string;
-  message: { text: string; kind: "ok" | "err" } | null;
+  message: Message | null;
   /** Revealing another player's words locks the game permanently. */
   locked: boolean;
   badgeWords: BadgeWords;
@@ -78,6 +93,8 @@ interface State {
   cheating: boolean;
   /** The words the player missed, once revealed (null = dialog closed). */
   cheatWords: string[] | null;
+  /** Mobile: the bottom drawer is expanded. */
+  drawerOpen: boolean;
 }
 
 const EMPTY_BADGE_WORDS: BadgeWords = { sun: null, star: null };
@@ -100,6 +117,7 @@ const EMPTY: State = {
   cheatConfirming: false,
   cheating: false,
   cheatWords: null,
+  drawerOpen: false,
 };
 
 /** Badge marks for one word, given what we know about the seed. */
@@ -410,7 +428,7 @@ export class GameScreen extends Component<Props, State> {
       this.setState({
         cheating: false,
         cheatConfirming: false,
-        message: { text: "Could not reveal the answers.", kind: "err" },
+        message: { text: "Could not reveal the answers.", word: "", tone: "err" },
       });
     }
   };
@@ -437,17 +455,19 @@ export class GameScreen extends Component<Props, State> {
     if (!word) return;
 
     const shown = word.toUpperCase();
-    const fail = (text: string): void => {
+    const fail = (text: string, tone: "warn" | "err"): void => {
       beep();
-      this.setState({ message: { text, kind: "err" }, draft: "" });
+      this.setState({ message: { text, word: shown, tone }, draft: "" });
     };
 
-    if (word.length < MIN_WORD_LENGTH) return fail(`${shown} is too short`);
-    if (found.some((entry) => entry.word === word)) return fail(`${shown} has already been found`);
-    if (!isBuildable(word, toLetterSet(game.letters))) {
-      return fail(`${shown} uses letters that aren't allowed`);
+    if (word.length < MIN_WORD_LENGTH) return fail(`${shown} is too short`, "err");
+    if (found.some((entry) => entry.word === word)) {
+      return fail(`${shown} has already been found`, "warn");
     }
-    if (!dict.has(word)) return fail(`${shown} is not in the dictionary`);
+    if (!isBuildable(word, toLetterSet(game.letters))) {
+      return fail(`${shown} uses letters that aren't allowed`, "err");
+    }
+    if (!dict.has(word)) return fail(`${shown} is not in the dictionary`, "err");
 
     const points = pointsForLength(word.length, game.k);
     const nextFound = [...found, { word, points, marks: [] }];
@@ -462,7 +482,7 @@ export class GameScreen extends Component<Props, State> {
     this.setState({
       found: nextFound,
       draft: "",
-      message: { text: `${shown}  +${points}`, kind: "ok" },
+      message: { text: `${shown}  +${points}`, word: shown, tone: "ok", points },
       // Leave the help tab once the first word is found.
       view: this.state.view === "help" ? "words" : this.state.view,
       hare,
@@ -539,9 +559,6 @@ export class GameScreen extends Component<Props, State> {
       view,
       hare,
       hareDone,
-      cheatConfirming,
-      cheating,
-      cheatWords,
     } = this.state;
 
     if (loading) {
@@ -557,6 +574,10 @@ export class GameScreen extends Component<Props, State> {
           <p class="error">{error ?? "Game unavailable."}</p>
         </div>
       );
+    }
+
+    if ((this.context as AppContextValue).store.mobile) {
+      return this.renderMobile(game);
     }
 
     const isToday = game.id === gameDateString();
@@ -626,7 +647,7 @@ export class GameScreen extends Component<Props, State> {
 
               <div class="flash-slot">
                 {message && (
-                  <p class={message.kind === "ok" ? "flash flash--ok" : "flash flash--err"}>
+                  <p class={message.tone === "ok" ? "flash flash--ok" : "flash flash--err"}>
                     {message.text}
                   </p>
                 )}
@@ -646,7 +667,19 @@ export class GameScreen extends Component<Props, State> {
           </div>
         </div>
 
-        {hareDone && <HareOverlay hareScore={this.hareScore()} onContinue={this.continueAfterHare} />}
+        {this.renderOverlays()}
+      </>
+    );
+  }
+
+  /** The reveal-answers dialogs and the "time's up" modal (shared by layouts). */
+  private renderOverlays() {
+    const { hareDone, cheatConfirming, cheating, cheatWords } = this.state;
+    return (
+      <>
+        {hareDone && (
+          <HareOverlay hareScore={this.hareScore()} onContinue={this.continueAfterHare} />
+        )}
 
         {cheatConfirming && (
           <Modal title="Reveal every answer?" onClose={this.cancelCheat}>
@@ -688,6 +721,124 @@ export class GameScreen extends Component<Props, State> {
             )}
           </Modal>
         )}
+      </>
+    );
+  }
+
+  /**
+   * Phone layout: a focused board — status row, a wheel of letter circles with a
+   * start/submit centre, the word being built, and a bottom drawer.
+   */
+  private renderMobile(game: GameView) {
+    const {
+      locked,
+      draft,
+      message,
+      found,
+      order,
+      hare,
+      hareDone,
+      drawerOpen,
+    } = this.state;
+    const isToday = game.id === gameDateString();
+    const start = this.needsStart();
+    const disabled = locked || hareDone;
+    // The word row shows the draft while typing, else the last result, colored.
+    const rowWord = draft || message?.word || "";
+    const rowTone = draft ? "" : (message?.tone ?? "");
+
+    const letters = order.length ? order : game.letters;
+    const n = letters.length;
+    const radius = 37;
+    const positions = letters.map((letter, i) => {
+      const angle = -90 + (360 / n) * i;
+      const rad = (angle * Math.PI) / 180;
+      return { letter, x: 50 + radius * Math.cos(rad), y: 50 + radius * Math.sin(rad) };
+    });
+
+    return (
+      <>
+        <div class="mgame">
+          <div class="mgame__timer">
+            {isToday && <Timer msLeft={this.hareMsLeft()} done={hare?.done} />}
+          </div>
+
+          {locked && (
+            <p class="notice">
+              You revealed this game, so it's locked.
+              <a href={`/archive/${game.id}`}> See the board</a>
+            </p>
+          )}
+
+          <div class="mgame__wheelwrap">
+            <div class="mgame__wheel">
+              {positions.map(({ letter, x, y }) => (
+                <button
+                  type="button"
+                  key={letter}
+                  class="mkey"
+                  style={{ left: `${x}%`, top: `${y}%` }}
+                  disabled={disabled || start}
+                  onClick={() => this.pick(letter)}
+                >
+                  {start ? "" : letter}
+                </button>
+              ))}
+              <button
+                type="button"
+                class={start ? "mkey mkey--center mkey--start" : "mkey mkey--center"}
+                disabled={disabled}
+                title={start ? "Start" : draft ? "Submit word" : "Shuffle letters"}
+                aria-label={start ? "Start" : draft ? "Submit word" : "Shuffle letters"}
+                onClick={start ? this.beginGame : draft ? this.tryWord : this.shuffle}
+              >
+                <Icon name={start ? "start" : draft ? "check" : "shuffle"} size={26} />
+              </button>
+            </div>
+          </div>
+
+          <div class="mgame__word">
+            <span class={rowTone ? `mgame__draft mgame__draft--${rowTone}` : "mgame__draft"}>
+              {rowWord}
+              {!draft && message?.tone === "ok" && message.points ? (
+                <span class="mgame__pts"> +{message.points}</span>
+              ) : null}
+            </span>
+            {draft && !disabled && (
+              <button
+                type="button"
+                class="mgame__clear"
+                title="Clear"
+                aria-label="Clear"
+                onClick={() => this.setState({ draft: "", message: null })}
+              >
+                <Icon name="close" size={16} />
+              </button>
+            )}
+          </div>
+
+          <div class="mgame__meta">
+            <span class="mgame__stat">
+              <strong>{found.length}</strong> words
+            </span>
+            <span class="mgame__stat">
+              <strong>{this.score()}</strong> pts
+            </span>
+          </div>
+        </div>
+
+        <MobileDrawer
+          open={drawerOpen}
+          onToggle={(open) => this.setState({ drawerOpen: open })}
+          gameId={game.id}
+          words={found}
+          counts={game.counts}
+          maxLength={game.longestSeedLength}
+          minLength={MIN_WORD_LENGTH}
+          onCheat={start ? undefined : this.startCheat}
+        />
+
+        {this.renderOverlays()}
       </>
     );
   }

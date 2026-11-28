@@ -12,18 +12,36 @@ import { AuthScreen } from "./screens/AuthScreen";
 import { ProfileScreen } from "./screens/ProfileScreen";
 import { NotFound } from "./screens/NotFound";
 
+interface State {
+  /** The title splash has been shown for its minimum time. */
+  splashDone: boolean;
+}
+
 /**
  * Root component. Owns the Api client and the Store, resolves the initial
  * session, and re-renders the tree whenever the store changes.
  */
-export class App extends Component {
+export class App extends Component<{}, State> {
   private readonly api = new Api();
   private readonly store = new Store();
 
   private unsubscribe?: () => void;
+  private splashTimer?: ReturnType<typeof setTimeout>;
+  private mq?: MediaQueryList;
+  private onMq = (): void => this.store.setMobile(!!this.mq?.matches);
+
+  state: State = { splashDone: false };
 
   componentDidMount(): void {
     this.unsubscribe = this.store.subscribe(() => this.setState({}));
+
+    // Keep the mobile/desktop layout in sync with the viewport.
+    this.mq = window.matchMedia("(max-width: 640px)");
+    this.mq.addEventListener("change", this.onMq);
+    this.store.setMobile(this.mq.matches);
+
+    // Show the title splash for a beat on app open.
+    this.splashTimer = setTimeout(() => this.setState({ splashDone: true }), 1000);
 
     this.api
       .getSession()
@@ -34,10 +52,12 @@ export class App extends Component {
 
   componentWillUnmount(): void {
     this.unsubscribe?.();
+    if (this.splashTimer) clearTimeout(this.splashTimer);
+    this.mq?.removeEventListener("change", this.onMq);
   }
 
   render() {
-    if (!this.store.booted) {
+    if (!this.store.booted || !this.state.splashDone) {
       return <div class="splash">Flexical</div>;
     }
 

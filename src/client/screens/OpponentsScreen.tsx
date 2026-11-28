@@ -3,6 +3,11 @@ import { AppContext, type AppContextValue } from "../context";
 import type { OpponentResponse } from "../../shared/types";
 import { BadgeIcons } from "../components/BadgeIcons";
 
+interface Props {
+  /** Rendered inside another container (no page wrapper or title). */
+  embedded?: boolean;
+}
+
 interface State {
   query: string;
   loading: boolean;
@@ -11,7 +16,7 @@ interface State {
 }
 
 /** Look up a player and list every daily score they've recorded. */
-export class OpponentsScreen extends Component<{}, State> {
+export class OpponentsScreen extends Component<Props, State> {
   static contextType = AppContext;
 
   state: State = { query: "", loading: false, error: null, data: null };
@@ -47,12 +52,10 @@ export class OpponentsScreen extends Component<{}, State> {
 
   render() {
     const { query, loading, error, data } = this.state;
+    const embedded = this.props.embedded ?? false;
 
-    return (
-      <div class="page page--narrow">
-        <h1 class="title">Opponents</h1>
-        <p class="muted">Look up a player and see every daily score they've recorded.</p>
-
+    const body = (
+      <>
         <form class="opponent__form" onSubmit={this.submit}>
           <input
             class="field__input"
@@ -84,7 +87,7 @@ export class OpponentsScreen extends Component<{}, State> {
             {data.rows.length === 0 ? (
               <p class="muted">No games played yet.</p>
             ) : (
-              <div class="opponent__list">
+              <div class={embedded ? "opponent__list opponent__list--flat" : "opponent__list"}>
                 <table class="board">
                   <thead>
                     <tr>
@@ -115,6 +118,16 @@ export class OpponentsScreen extends Component<{}, State> {
             )}
           </>
         )}
+      </>
+    );
+
+    if (embedded) return <div class="mboard">{body}</div>;
+
+    return (
+      <div class="page page--narrow">
+        <h1 class="title">Opponents</h1>
+        <p class="muted">Look up a player and see every daily score they've recorded.</p>
+        {body}
       </div>
     );
   }
