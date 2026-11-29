@@ -133,14 +133,14 @@ export class MobileLeaderboardPanel extends Component<Props, State> {
               min={MIN_DATE}
               max={today}
               value={date}
-              disabled={mode === "all"}
               aria-label="Pick a date"
               onChange={this.pickDate}
             />
             <button
               type="button"
               class={mode === "all" ? "mboard__all mboard__all--active" : "mboard__all"}
-              onClick={() => this.setMode("all")}
+              aria-pressed={mode === "all"}
+              onClick={() => this.setMode(mode === "all" ? "day" : "all")}
             >
               All time
             </button>
