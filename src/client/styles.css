@@ -626,29 +626,7 @@ h3 {
   font-size: 0.85em;
 }
 
-/* Settings tab. */
-.settings {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  margin-top: 6px;
-}
-
-.setting {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 0;
-  cursor: pointer;
-}
-
-.setting input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
+/* (The settings tab now renders the shared SoundSettings sliders.) */
 
 .found__lanes {
   flex: 1 1 auto;
@@ -1248,17 +1226,23 @@ h3 {
   font-weight: 700;
 }
 
-.mtopbar__back,
-.mtopbar__account {
+.mtopbar__btn {
   display: inline-grid;
   place-items: center;
   width: 36px;
   height: 36px;
+  padding: 0;
+  border: none;
   border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--fg-muted);
+  cursor: pointer;
 }
 
-.mtopbar__account {
+.mtopbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   margin-left: auto;
 }
 
@@ -1569,6 +1553,11 @@ h3 {
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;
+}
+
+.mboard__play {
+  margin-left: auto;
+  padding: 8px 18px;
 }
 
 /* An embedded list shouldn't scroll on its own (the drawer body does). */

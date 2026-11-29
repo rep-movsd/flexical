@@ -3,9 +3,10 @@ import type { AnswerCount } from "../../shared/types";
 import type { FoundWord } from "./FoundWords";
 import { Icon } from "./icons";
 import { MobileLeaderboardPanel } from "./MobileLeaderboardPanel";
+import { HelpContent } from "./HelpContent";
 import { OpponentsScreen } from "../screens/OpponentsScreen";
 
-type Panel = "stats" | "leaderboard" | "opponents";
+type Panel = "stats" | "leaderboard" | "opponents" | "help";
 
 interface Props {
   open: boolean;
@@ -57,11 +58,13 @@ export class MobileDrawer extends Component<Props, State> {
             {this.tab("stats", "Game stats")}
             {this.tab("leaderboard", "Leaderboard")}
             {this.tab("opponents", "Opponents")}
+            {this.tab("help", "Help")}
           </div>
           <div class="drawer__body">
             {panel === "stats" && this.renderStats()}
             {panel === "leaderboard" && <MobileLeaderboardPanel gameId={gameId} />}
             {panel === "opponents" && <OpponentsScreen embedded />}
+            {panel === "help" && <HelpContent />}
           </div>
         </div>
         <button

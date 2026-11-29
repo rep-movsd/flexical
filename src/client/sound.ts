@@ -1,34 +1,26 @@
-// Tiny WebAudio blips — no asset files. The AudioContext is created lazily on
-// the first user gesture so browser autoplay policies don't block it.
+// Tiny WebAudio blips — no asset files. The AudioContext is created lazily and
+// resumed from a user gesture so browser autoplay policies don't block it.
 
-const SOUND_KEY = "flexical:sound";
 const VOLUME_KEY = "flexical:volume";
 const OCTAVE_KEY = "flexical:octave";
 
 /** Pitch range for the keystroke notes. */
 export type Octave = "low" | "med" | "high";
 
+const DEFAULT_VOLUME = 0.7;
+
 let ctx: AudioContext | null = null;
-let enabled = readEnabled();
 let volume = readVolume();
 let octave = readOctave();
-
-function readEnabled(): boolean {
-  try {
-    return localStorage.getItem(SOUND_KEY) !== "off";
-  } catch {
-    return true;
-  }
-}
 
 function readVolume(): number {
   try {
     const raw = localStorage.getItem(VOLUME_KEY);
-    if (raw === null) return 0.7;
+    if (raw === null) return DEFAULT_VOLUME;
     const value = Number(raw);
-    return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0.7;
+    return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : DEFAULT_VOLUME;
   } catch {
-    return 0.7;
+    return DEFAULT_VOLUME;
   }
 }
 
@@ -41,22 +33,7 @@ function readOctave(): Octave {
   }
 }
 
-/** Whether sound effects are currently enabled. */
-export function isSoundOn(): boolean {
-  return enabled;
-}
-
-/** Enable or disable sound effects (persisted locally). */
-export function setSoundOn(on: boolean): void {
-  enabled = on;
-  try {
-    localStorage.setItem(SOUND_KEY, on ? "on" : "off");
-  } catch {
-    // ignore (private mode, quota, …)
-  }
-}
-
-/** Internal volume, 0–1 (0 = mute). */
+/** Internal volume, 0–1 (0 = mute). Not the system volume. */
 export function getVolume(): number {
   return volume;
 }
@@ -66,7 +43,7 @@ export function setVolume(value: number): void {
   try {
     localStorage.setItem(VOLUME_KEY, String(volume));
   } catch {
-    // ignore
+    // ignore (private mode, quota, …)
   }
 }
 
@@ -93,27 +70,40 @@ function audio(): AudioContext | null {
     if (!Ctor) return null;
     ctx = new Ctor();
   }
-  if (ctx.state === "suspended") void ctx.resume();
   return ctx;
 }
 
+/** Create/resume the audio context from a user gesture (unlocks mobile audio). */
+export function unlockSound(): void {
+  const c = audio();
+  if (c && c.state === "suspended") void c.resume();
+}
+
 function blip(freq: number, type: OscillatorType, peak: number, duration: number): void {
-  if (!enabled || volume <= 0) return;
+  if (volume <= 0) return;
   const c = audio();
   if (!c) return;
-  const t = c.currentTime;
-  const osc = c.createOscillator();
-  const gain = c.createGain();
-  osc.type = type;
-  osc.frequency.value = freq;
-  const level = peak * volume;
-  gain.gain.setValueAtTime(0.0001, t);
-  gain.gain.exponentialRampToValueAtTime(level, t + 0.005);
-  gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-  osc.connect(gain);
-  gain.connect(c.destination);
-  osc.start(t);
-  osc.stop(t + duration + 0.02);
+
+  const voice = (): void => {
+    const t = c.currentTime;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    const level = peak * volume;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(level, t + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start(t);
+    osc.stop(t + duration + 0.02);
+  };
+
+  // Mobile browsers start the context suspended inside the first gesture; play
+  // once it has actually resumed.
+  if (c.state === "suspended") c.resume().then(voice).catch(() => undefined);
+  else voice();
 }
 
 /** Pitch multiplier for the selected octave. */
@@ -133,10 +123,10 @@ for (let octave = 3; octave <= 5; octave++) {
 /** Play the scale note for a 0-based position, clamping at the top note. */
 export function click(index: number): void {
   const note = NOTES[Math.max(0, Math.min(index, NOTES.length - 1))];
-  blip(note * pitchShift(), "square", 0.06, 0.06);
+  blip(note * pitchShift(), "square", 0.12, 0.06);
 }
 
 /** A low buzz for a rejected word or a disallowed key. */
 export function beep(): void {
-  blip(150 * pitchShift(), "sawtooth", 0.08, 0.18);
+  blip(150 * pitchShift(), "sawtooth", 0.18, 0.18);
 }

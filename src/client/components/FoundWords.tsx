@@ -1,8 +1,8 @@
 import { Component } from "preact";
 import type { AnswerCount, BadgeKind } from "../../shared/types";
 import { Icon, type IconName } from "./icons";
-import { BadgeIcon } from "./BadgeIcons";
-import { click, isSoundOn, setSoundOn } from "../sound";
+import { SoundSettings } from "./SoundSettings";
+import { HelpContent } from "./HelpContent";
 
 export interface FoundWord {
   word: string;
@@ -36,11 +36,9 @@ interface Props {
  * wrapping word list, per-length progress bars, the game explanation, and
  * settings.
  */
-export class FoundWords extends Component<Props, { soundOn: boolean }> {
+export class FoundWords extends Component<Props> {
   /** The scrolling word log, so we can keep the newest chip in view. */
   private logEl: HTMLDivElement | null = null;
-
-  state = { soundOn: isSoundOn() };
 
   componentDidMount(): void {
     this.scrollLogToBottom();
@@ -190,68 +188,11 @@ export class FoundWords extends Component<Props, { soundOn: boolean }> {
 
   /** View C: how to play. */
   private renderHelp() {
-    return (
-      <div class="help">
-        <p>Find as many words as you can from the letters above.</p>
-        <ul>
-          <li>
-            Words must be <strong>4+ letters</strong> and use <strong>only the letters shown</strong>.
-            You can reuse a letter as often as you like.
-          </li>
-          <li>
-            Longer words score exponentially more. The dictionary is custom, so{" "}
-            <strong>inflected words</strong> (e.g. “fewer”, “stones”) are not valid.
-          </li>
-          <li>
-            <BadgeIcon kind="sun" /> you found the hidden seed word.
-          </li>
-          <li>
-            <BadgeIcon kind="star" /> a non-seed word at least as long as the seed.
-          </li>
-          <li>
-            <strong>Today's game</strong> gives you one <strong>3-minute timed attempt</strong> — your{" "}
-            <strong>hare</strong> score. The letters stay hidden until you start
-            (click or type); the timer begins then.
-          </li>
-          <li>
-            After the timer runs out — or on any past day — keep playing for your{" "}
-            <strong>tortoise</strong> total. It has no time limit and never expires.
-          </li>
-          <li>
-            <strong>Keys:</strong> <kbd>Space</kbd> shuffles the letters.
-          </li>
-          <li>A new game arrives every day at midnight IST.</li>
-          <li>Your words save automatically, so you can come back and keep going.</li>
-          <li>
-            Peeking at someone's answers locks that game for you, so only peek when you're done.
-          </li>
-          <li>
-            Replay past days from the <a href="/archive">Archive</a>.
-          </li>
-        </ul>
-      </div>
-    );
+    return <HelpContent />;
   }
 
   /** View D: settings. */
   private renderSettings() {
-    const { soundOn } = this.state;
-    return (
-      <div class="settings">
-        <label class="setting">
-          <input
-            type="checkbox"
-            checked={soundOn}
-            onChange={(event) => {
-              const on = (event.target as HTMLInputElement).checked;
-              setSoundOn(on);
-              this.setState({ soundOn: on });
-              if (on) click(0); // audible confirmation
-            }}
-          />
-          <span>Sound effects</span>
-        </label>
-      </div>
-    );
+    return <SoundSettings />;
   }
 }

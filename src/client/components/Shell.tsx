@@ -2,6 +2,8 @@ import { Component, type ComponentChildren } from "preact";
 import { AppContext, type AppContextValue } from "../context";
 import { gameDateString } from "../time";
 import { Icon, type IconName } from "./icons";
+import { Modal } from "./Modal";
+import { HelpContent } from "./HelpContent";
 
 interface NavItem {
   href: string;
@@ -16,12 +18,18 @@ const ITEMS: NavItem[] = [
   { href: "/opponents", label: "Opponents", icon: "opponents" },
 ];
 
+interface State {
+  helpOpen: boolean;
+}
+
 /**
- * App frame. On phones it's a minimal bar (the game date + account) with the
- * game filling the rest; on desktop it keeps the full sticky nav.
+ * App frame. On phones it's a minimal bar (the game date, a help button and the
+ * account) with the game filling the rest; on desktop it keeps the full sticky nav.
  */
-export class Shell extends Component<{ children?: ComponentChildren }> {
+export class Shell extends Component<{ children?: ComponentChildren }, State> {
   static contextType = AppContext;
+
+  state: State = { helpOpen: false };
 
   render() {
     const ctx = this.context as AppContextValue | null;
@@ -44,22 +52,38 @@ export class Shell extends Component<{ children?: ComponentChildren }> {
             {wide ? (
               <span class="mtopbar__title">{title}</span>
             ) : (
-              <a href="/" class="mtopbar__back" aria-label="Back" title="Back">
+              <a href="/" class="mtopbar__btn" aria-label="Back" title="Back">
                 <Icon name="back" size={20} />
               </a>
             )}
             {wide && (
-              <a
-                href={session ? "/profile" : "/signin"}
-                class="mtopbar__account"
-                title={accountLabel}
-                aria-label={accountLabel}
-              >
-                <Icon name="account" size={20} />
-              </a>
+              <div class="mtopbar__actions">
+                <button
+                  type="button"
+                  class="mtopbar__btn"
+                  title="How to play"
+                  aria-label="How to play"
+                  onClick={() => this.setState({ helpOpen: true })}
+                >
+                  <Icon name="help" size={20} />
+                </button>
+                <a
+                  href={session ? "/profile" : "/signin"}
+                  class="mtopbar__btn"
+                  title={accountLabel}
+                  aria-label={accountLabel}
+                >
+                  <Icon name="account" size={20} />
+                </a>
+              </div>
             )}
           </header>
           <main class={wide ? "content content--mgame" : "content"}>{this.props.children}</main>
+          {this.state.helpOpen && (
+            <Modal title="How to play" onClose={() => this.setState({ helpOpen: false })}>
+              <HelpContent />
+            </Modal>
+          )}
         </div>
       );
     }

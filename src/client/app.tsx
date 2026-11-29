@@ -3,6 +3,7 @@ import { Route, Router } from "preact-router";
 import { Api } from "./api";
 import { Store } from "./store";
 import { AppContext } from "./context";
+import { unlockSound } from "./sound";
 import { Shell } from "./components/Shell";
 import { GameScreen } from "./screens/GameScreen";
 import { ArchiveScreen } from "./screens/ArchiveScreen";
@@ -29,6 +30,7 @@ export class App extends Component<{}, State> {
   private splashTimer?: ReturnType<typeof setTimeout>;
   private mq?: MediaQueryList;
   private onMq = (): void => this.store.setMobile(!!this.mq?.matches);
+  private unlock = (): void => unlockSound();
 
   state: State = { splashDone: false };
 
@@ -39,6 +41,10 @@ export class App extends Component<{}, State> {
     this.mq = window.matchMedia("(max-width: 640px)");
     this.mq.addEventListener("change", this.onMq);
     this.store.setMobile(this.mq.matches);
+
+    // Unlock audio on the first user gesture (mobile autoplay policy).
+    window.addEventListener("pointerdown", this.unlock, { once: true });
+    window.addEventListener("keydown", this.unlock, { once: true });
 
     // Show the title splash for a beat on app open.
     this.splashTimer = setTimeout(() => this.setState({ splashDone: true }), 1000);
@@ -54,6 +60,8 @@ export class App extends Component<{}, State> {
     this.unsubscribe?.();
     if (this.splashTimer) clearTimeout(this.splashTimer);
     this.mq?.removeEventListener("change", this.onMq);
+    window.removeEventListener("pointerdown", this.unlock);
+    window.removeEventListener("keydown", this.unlock);
   }
 
   render() {

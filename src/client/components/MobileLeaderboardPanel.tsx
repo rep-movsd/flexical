@@ -1,4 +1,5 @@
 import { Component } from "preact";
+import { route } from "preact-router";
 import { AppContext, type AppContextValue } from "../context";
 import { gameDateString } from "../time";
 import type { AllTimeRow, Board, LeaderboardRow } from "../../shared/types";
@@ -143,6 +144,15 @@ export class MobileLeaderboardPanel extends Component<Props, State> {
             >
               All time
             </button>
+            {mode === "day" && (
+              <button
+                type="button"
+                class="btn btn--primary mboard__play"
+                onClick={() => route(`/play/${date}`)}
+              >
+                Play
+              </button>
+            )}
           </div>
 
           <div class="tabs">
