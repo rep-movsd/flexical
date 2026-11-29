@@ -1245,31 +1245,34 @@ h3 {
   padding: 10px 12px 34px;
 }
 
-.mgame__timer {
+.mgame__top {
   flex: 0 0 auto;
   display: flex;
-  justify-content: center;
+  align-items: baseline;
+  justify-content: space-between;
 }
 
-.mgame__timer .timer {
+.mgame__top .timer {
   font-size: 2.2rem;
 }
 
-.mgame__stat {
+.mgame__pts {
   color: var(--fg-muted);
-  font-size: 0.95rem;
+  font-size: 1.1rem;
 }
 
-.mgame__stat strong {
+.mgame__pts strong {
   color: var(--fg);
-  font-size: 1.05rem;
+  font-size: 2.2rem;
 }
 
-.mgame__meta {
+.mgame__words {
   flex: 0 0 auto;
-  display: flex;
-  justify-content: center;
-  gap: 24px;
+  text-align: center;
+  margin: 8px 0;
+  font-size: 1.76rem;
+  color: var(--fg);
+  white-space: nowrap;
 }
 
 .mgame__wheelwrap {

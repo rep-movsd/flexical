@@ -746,6 +746,7 @@ export class GameScreen extends Component<Props, State> {
     // The word row shows the draft while typing, else the last result, colored.
     const rowWord = draft || message?.word || "";
     const rowTone = draft ? "" : (message?.tone ?? "");
+    const total = game.counts.reduce((sum, c) => sum + c.count, 0);
 
     const letters = order.length ? order : game.letters;
     const n = letters.length;
@@ -759,8 +760,13 @@ export class GameScreen extends Component<Props, State> {
     return (
       <>
         <div class="mgame">
-          <div class="mgame__timer">
-            {isToday && <Timer msLeft={this.hareMsLeft()} done={hare?.done} />}
+          <div class="mgame__top">
+            <span class="mgame__timer">
+              {isToday && <Timer msLeft={this.hareMsLeft()} done={hare?.done} />}
+            </span>
+            <span class="mgame__pts">
+              <strong>{this.score()}</strong> pts
+            </span>
           </div>
 
           {locked && (
@@ -817,13 +823,8 @@ export class GameScreen extends Component<Props, State> {
             )}
           </div>
 
-          <div class="mgame__meta">
-            <span class="mgame__stat">
-              <strong>{found.length}</strong> words
-            </span>
-            <span class="mgame__stat">
-              <strong>{this.score()}</strong> pts
-            </span>
+          <div class="mgame__words">
+            {found.length}/{total} words found
           </div>
         </div>
 
