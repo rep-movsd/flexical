@@ -6,9 +6,7 @@ import { click, beep } from "../sound";
 import { MIN_WORD_LENGTH, pointsForLength } from "../../shared/engine/scoring";
 import { isBuildable, toLetterSet } from "../../shared/engine/letters";
 import type { BadgeKind, BadgeWords, GameView } from "../../shared/types";
-import { Letters } from "../components/Letters";
-import { WordEntry } from "../components/WordEntry";
-import { FoundWords, type FoundWord, type FoundView } from "../components/FoundWords";
+import type { FoundWord, FoundView } from "../components/FoundWords";
 import { Icon } from "../components/icons";
 import { Timer } from "../components/Timer";
 import { HareOverlay } from "../components/HareOverlay";
@@ -547,129 +545,24 @@ export class GameScreen extends Component<Props, State> {
   }
 
   render() {
-    const {
-      loading,
-      error,
-      game,
-      locked,
-      draft,
-      message,
-      found,
-      order,
-      view,
-      hare,
-      hareDone,
-    } = this.state;
+    const { loading, error, game } = this.state;
 
     if (loading) {
       return (
-        <div class="page">
+        <div class="mgame">
           <p class="muted">Loading…</p>
         </div>
       );
     }
     if (error || !game) {
       return (
-        <div class="page">
+        <div class="mgame">
           <p class="error">{error ?? "Game unavailable."}</p>
         </div>
       );
     }
 
-    if ((this.context as AppContextValue).store.mobile) {
-      return this.renderMobile(game);
-    }
-
-    const isToday = game.id === gameDateString();
-    const start = this.needsStart();
-    const disabled = locked || hareDone;
-
-    return (
-      <>
-        <div class="board-frame">
-          <div class="pane pane--mid">
-            <section class="panel letter-box">
-              <header class="game__head">
-                <h1 class="title">{isToday ? "Today's game" : game.date}</h1>
-                <div class="game__controls">
-                  {isToday && <Timer msLeft={this.hareMsLeft()} done={hare?.done} />}
-                  <button
-                    type="button"
-                    class="iconbtn"
-                    title="Shuffle letters (Space)"
-                    aria-label="Shuffle letters"
-                    onClick={this.shuffle}
-                  >
-                    <Icon name="shuffle" size={18} />
-                  </button>
-                </div>
-              </header>
-
-              {locked && (
-                <p class="notice">
-                  You revealed this game, so it's locked.
-                  <a href={`/archive/${game.id}`}> See the board</a>
-                </p>
-              )}
-
-              <Letters
-                letters={order.length ? order : game.letters}
-                onPick={this.pick}
-                disabled={disabled || start}
-                masked={start}
-              />
-              <WordEntry
-                value={draft}
-                onInput={(value) => {
-                  const allowed = this.allowed();
-                  const filtered = value
-                    .split("")
-                    .filter((ch) => allowed.has(ch))
-                    .join("");
-                  if (filtered.length < value.length) beep();
-                  else if (filtered.length) click(filtered.length - 1);
-                  if (filtered.length) this.ensureTimerStarted();
-                  this.setState({ draft: filtered, message: null });
-                }}
-                onSubmit={this.tryWord}
-                disabled={disabled || start}
-              />
-
-              {start && (
-                <button
-                  type="button"
-                  class="btn btn--primary btn--block start-btn"
-                  onClick={this.beginGame}
-                >
-                  Click or type to start
-                </button>
-              )}
-
-              <div class="flash-slot">
-                {message && (
-                  <p class={message.tone === "ok" ? "flash flash--ok" : "flash flash--err"}>
-                    {message.text}
-                  </p>
-                )}
-              </div>
-            </section>
-
-            <FoundWords
-              words={found}
-              score={this.score()}
-              maxLength={game.longestSeedLength}
-              minLength={MIN_WORD_LENGTH}
-              counts={game.counts}
-              view={view}
-              onView={(next) => this.setState({ view: next })}
-              onCheat={start ? undefined : this.startCheat}
-            />
-          </div>
-        </div>
-
-        {this.renderOverlays()}
-      </>
-    );
+    return this.renderMobile(game);
   }
 
   /** The reveal-answers dialogs and the "time's up" modal (shared by layouts). */

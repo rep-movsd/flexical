@@ -28,19 +28,12 @@ export class App extends Component<{}, State> {
 
   private unsubscribe?: () => void;
   private splashTimer?: ReturnType<typeof setTimeout>;
-  private mq?: MediaQueryList;
-  private onMq = (): void => this.store.setMobile(!!this.mq?.matches);
   private unlock = (): void => unlockSound();
 
   state: State = { splashDone: false };
 
   componentDidMount(): void {
     this.unsubscribe = this.store.subscribe(() => this.setState({}));
-
-    // Keep the mobile/desktop layout in sync with the viewport.
-    this.mq = window.matchMedia("(max-width: 640px)");
-    this.mq.addEventListener("change", this.onMq);
-    this.store.setMobile(this.mq.matches);
 
     // Unlock audio on the first user gesture (mobile autoplay policy).
     window.addEventListener("pointerdown", this.unlock, { once: true });
@@ -59,7 +52,6 @@ export class App extends Component<{}, State> {
   componentWillUnmount(): void {
     this.unsubscribe?.();
     if (this.splashTimer) clearTimeout(this.splashTimer);
-    this.mq?.removeEventListener("change", this.onMq);
     window.removeEventListener("pointerdown", this.unlock);
     window.removeEventListener("keydown", this.unlock);
   }
