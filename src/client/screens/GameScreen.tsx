@@ -2,7 +2,8 @@ import { Component } from "preact";
 import { AppContext, type AppContextValue } from "../context";
 import { loadDictionary } from "../dictionary";
 import { gameDateString } from "../time";
-import { click, beep } from "../sound";
+import { click, beep, success, shuffleSound } from "../sound";
+import { buzz } from "../haptics";
 import { MIN_WORD_LENGTH, pointsForLength } from "../../shared/engine/scoring";
 import { isBuildable, toLetterSet } from "../../shared/engine/letters";
 import type { BadgeKind, BadgeWords, GameView } from "../../shared/types";
@@ -219,7 +220,7 @@ export class GameScreen extends Component<Props, State> {
 
     if (event.key === "Escape") {
       event.preventDefault();
-      this.setState({ draft: "", message: null });
+      this.clearDraft();
       return;
     }
 
@@ -240,9 +241,7 @@ export class GameScreen extends Component<Props, State> {
       this.setState((prev) => ({ draft: prev.draft + letter, message: null }));
     } else if (event.key === "Backspace") {
       event.preventDefault();
-      const next = this.state.draft.slice(0, -1);
-      if (this.state.draft) click(next.length - 1);
-      this.setState({ draft: next, message: null });
+      this.backspace();
     } else if (event.key === "Enter") {
       event.preventDefault();
       this.tryWord();
@@ -262,6 +261,7 @@ export class GameScreen extends Component<Props, State> {
     do {
       next = this.shuffled(base);
     } while (next.join("") === base.join(""));
+    shuffleSound();
     this.setState({ order: next });
   };
 
@@ -443,7 +443,26 @@ export class GameScreen extends Component<Props, State> {
     if (el && el.tagName === "BUTTON") el.blur();
     this.ensureTimerStarted();
     click(this.state.draft.length);
+    buzz();
     this.setState((prev) => ({ draft: prev.draft + letter, message: null }));
+  };
+
+  /** Remove the last letter (the ⌫ button). */
+  private backspace = (): void => {
+    const { draft, locked, hareDone } = this.state;
+    if (locked || hareDone || !draft) return;
+    const next = draft.slice(0, -1);
+    click(next.length);
+    buzz();
+    this.setState({ draft: next, message: null });
+  };
+
+  /** Clear the whole draft (the × button). */
+  private clearDraft = (): void => {
+    const { draft, locked, hareDone } = this.state;
+    if (locked || hareDone || !draft) return;
+    buzz();
+    this.setState({ draft: "", message: null });
   };
 
   private tryWord = (): void => {
@@ -477,6 +496,7 @@ export class GameScreen extends Component<Props, State> {
         : prevHare;
     if (hare && hare !== prevHare) writeHare(game.id, hare);
 
+    success();
     this.setState({
       found: nextFound,
       draft: "",
@@ -655,19 +675,16 @@ export class GameScreen extends Component<Props, State> {
         <div class="mgame">
           <div class="mgame__top">
             <span class="mgame__timer">
-              {isToday && <Timer msLeft={this.hareMsLeft()} done={hare?.done} />}
+              {locked ? (
+                <span class="mgame__revealed">Revealed</span>
+              ) : (
+                isToday && !hare?.done && <Timer msLeft={this.hareMsLeft()} />
+              )}
             </span>
             <span class="mgame__pts">
               <strong>{this.score()}</strong> pts
             </span>
           </div>
-
-          {locked && (
-            <p class="notice">
-              You revealed this game, so it's locked.
-              <a href={`/archive/${game.id}`}> See the board</a>
-            </p>
-          )}
 
           <div class="mgame__wheelwrap">
             <div class="mgame__wheel">
@@ -678,7 +695,10 @@ export class GameScreen extends Component<Props, State> {
                   class="mkey"
                   style={{ left: `${x}%`, top: `${y}%` }}
                   disabled={disabled || start}
-                  onClick={() => this.pick(letter)}
+                  onPointerDown={(event) => {
+                    if (event.button !== 0) return;
+                    this.pick(letter);
+                  }}
                 >
                   {start ? "" : letter}
                 </button>
@@ -689,32 +709,59 @@ export class GameScreen extends Component<Props, State> {
                 disabled={disabled}
                 title={start ? "Start" : draft ? "Submit word" : "Shuffle letters"}
                 aria-label={start ? "Start" : draft ? "Submit word" : "Shuffle letters"}
-                onClick={start ? this.beginGame : draft ? this.tryWord : this.shuffle}
+                onPointerDown={(event) => {
+                  if (event.button !== 0) return;
+                  if (start) this.beginGame();
+                  else if (draft) this.tryWord();
+                  else this.shuffle();
+                }}
               >
                 <Icon name={start ? "start" : draft ? "check" : "shuffle"} size={26} />
               </button>
             </div>
           </div>
 
-          <div class="mgame__word">
-            <span class={rowTone ? `mgame__draft mgame__draft--${rowTone}` : "mgame__draft"}>
-              {rowWord}
-              {!draft && message?.tone === "ok" && message.points ? (
-                <span class="mgame__pts"> +{message.points}</span>
-              ) : null}
-            </span>
-            {draft && !disabled && (
+          {!locked && (
+            <div class="mgame__actions">
               <button
                 type="button"
-                class="mgame__clear"
+                class="mact"
+                title="Backspace"
+                aria-label="Backspace"
+                disabled={disabled || !draft}
+                onPointerDown={(event) => {
+                  if (event.button !== 0) return;
+                  this.backspace();
+                }}
+              >
+                <Icon name="backspace" size={22} />
+              </button>
+              <button
+                type="button"
+                class="mact"
                 title="Clear"
                 aria-label="Clear"
-                onClick={() => this.setState({ draft: "", message: null })}
+                disabled={disabled || !draft}
+                onPointerDown={(event) => {
+                  if (event.button !== 0) return;
+                  this.clearDraft();
+                }}
               >
-                <Icon name="close" size={16} />
+                <Icon name="close" size={20} />
               </button>
-            )}
-          </div>
+            </div>
+          )}
+
+          {!locked && (
+            <div class="mgame__word">
+              <span class={rowTone ? `mgame__draft mgame__draft--${rowTone}` : "mgame__draft"}>
+                {rowWord}
+                {!draft && message?.tone === "ok" && message.points ? (
+                  <span class="mgame__pts"> +{message.points}</span>
+                ) : null}
+              </span>
+            </div>
+          )}
 
           <div class="mgame__words">
             {found.length}/{total} words found

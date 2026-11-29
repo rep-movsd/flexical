@@ -1351,6 +1351,69 @@ h3 {
   color: #fff;
 }
 
+/* Fire taps immediately: no double-tap-zoom wait and no tap highlight. */
+.mkey,
+.mgame__clear,
+.mtopbar__btn,
+.drawer__handle,
+.drawer__tab,
+.mboard__all {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mkey,
+.mgame__clear {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Shown in place of the timer on a locked (revealed) game. */
+.mgame__revealed {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--fg-muted);
+}
+
+/* Backspace / clear, as circles above the word box (one on each side). */
+.mgame__actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+}
+
+.mact {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--bg-elev-2), #1d1d33);
+  color: var(--fg-muted);
+  cursor: pointer;
+  transition: transform 0.05s ease, background 0.15s ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mact:active {
+  transform: scale(0.92);
+  background: var(--accent);
+  color: #fff;
+}
+
+.mact:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .mgame__word {
   flex: 0 0 auto;
   display: flex;
@@ -1508,9 +1571,9 @@ h3 {
 .drawer__triangle {
   width: 0;
   height: 0;
-  border-left: 9px solid transparent;
-  border-right: 9px solid transparent;
-  border-bottom: 10px solid var(--fg-muted);
+  border-left: 13px solid transparent;
+  border-right: 13px solid transparent;
+  border-bottom: 14px solid var(--fg-muted);
   transition: transform 0.22s ease;
 }
 

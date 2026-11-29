@@ -79,13 +79,20 @@ export function unlockSound(): void {
   if (c && c.state === "suspended") void c.resume();
 }
 
-function blip(freq: number, type: OscillatorType, peak: number, duration: number): void {
+/** Run `build` with a ready context (creating/resuming it as needed). */
+function withContext(build: (c: AudioContext, t: number) => void): void {
   if (volume <= 0) return;
   const c = audio();
   if (!c) return;
+  const go = (): void => build(c, c.currentTime);
+  // Mobile browsers start the context suspended inside the first gesture; play
+  // once it has actually resumed.
+  if (c.state === "suspended") c.resume().then(go).catch(() => undefined);
+  else go();
+}
 
-  const voice = (): void => {
-    const t = c.currentTime;
+function blip(freq: number, type: OscillatorType, peak: number, duration: number): void {
+  withContext((c, t) => {
     const osc = c.createOscillator();
     const gain = c.createGain();
     osc.type = type;
@@ -98,12 +105,7 @@ function blip(freq: number, type: OscillatorType, peak: number, duration: number
     gain.connect(c.destination);
     osc.start(t);
     osc.stop(t + duration + 0.02);
-  };
-
-  // Mobile browsers start the context suspended inside the first gesture; play
-  // once it has actually resumed.
-  if (c.state === "suspended") c.resume().then(voice).catch(() => undefined);
-  else voice();
+  });
 }
 
 /** Pitch multiplier for the selected octave. */
@@ -129,4 +131,29 @@ export function click(index: number): void {
 /** A low buzz for a rejected word or a disallowed key. */
 export function beep(): void {
   blip(150 * pitchShift(), "sawtooth", 0.18, 0.18);
+}
+
+/** Two clear notes — a "ti-ding" — when a word scores. */
+export function success(): void {
+  const shift = pitchShift();
+  blip(1318.5 * shift, "sine", 0.2, 0.07); // E6
+  setTimeout(() => blip(1760 * shift, "sine", 0.22, 0.22), 75); // A6
+}
+
+/** A quick rising "swish" when the letters are shuffled. */
+export function shuffleSound(): void {
+  withContext((c, t) => {
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(300 * pitchShift(), t);
+    osc.frequency.exponentialRampToValueAtTime(900 * pitchShift(), t + 0.14);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.12 * volume, t + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start(t);
+    osc.stop(t + 0.19);
+  });
 }
