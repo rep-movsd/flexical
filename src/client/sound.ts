@@ -2,15 +2,42 @@
 // the first user gesture so browser autoplay policies don't block it.
 
 const SOUND_KEY = "flexical:sound";
+const VOLUME_KEY = "flexical:volume";
+const OCTAVE_KEY = "flexical:octave";
+
+/** Pitch range for the keystroke notes. */
+export type Octave = "low" | "med" | "high";
 
 let ctx: AudioContext | null = null;
 let enabled = readEnabled();
+let volume = readVolume();
+let octave = readOctave();
 
 function readEnabled(): boolean {
   try {
     return localStorage.getItem(SOUND_KEY) !== "off";
   } catch {
     return true;
+  }
+}
+
+function readVolume(): number {
+  try {
+    const raw = localStorage.getItem(VOLUME_KEY);
+    if (raw === null) return 0.7;
+    const value = Number(raw);
+    return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0.7;
+  } catch {
+    return 0.7;
+  }
+}
+
+function readOctave(): Octave {
+  try {
+    const raw = localStorage.getItem(OCTAVE_KEY);
+    return raw === "low" || raw === "high" ? raw : "med";
+  } catch {
+    return "med";
   }
 }
 
@@ -29,6 +56,34 @@ export function setSoundOn(on: boolean): void {
   }
 }
 
+/** Internal volume, 0–1 (0 = mute). */
+export function getVolume(): number {
+  return volume;
+}
+
+export function setVolume(value: number): void {
+  volume = Math.max(0, Math.min(1, value));
+  try {
+    localStorage.setItem(VOLUME_KEY, String(volume));
+  } catch {
+    // ignore
+  }
+}
+
+/** Pitch range for the notes. */
+export function getOctave(): Octave {
+  return octave;
+}
+
+export function setOctave(value: Octave): void {
+  octave = value;
+  try {
+    localStorage.setItem(OCTAVE_KEY, value);
+  } catch {
+    // ignore
+  }
+}
+
 function audio(): AudioContext | null {
   if (typeof window === "undefined") return null;
   if (!ctx) {
@@ -43,7 +98,7 @@ function audio(): AudioContext | null {
 }
 
 function blip(freq: number, type: OscillatorType, peak: number, duration: number): void {
-  if (!enabled) return;
+  if (!enabled || volume <= 0) return;
   const c = audio();
   if (!c) return;
   const t = c.currentTime;
@@ -51,13 +106,19 @@ function blip(freq: number, type: OscillatorType, peak: number, duration: number
   const gain = c.createGain();
   osc.type = type;
   osc.frequency.value = freq;
+  const level = peak * volume;
   gain.gain.setValueAtTime(0.0001, t);
-  gain.gain.exponentialRampToValueAtTime(peak, t + 0.005);
+  gain.gain.exponentialRampToValueAtTime(level, t + 0.005);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
   osc.connect(gain);
   gain.connect(c.destination);
   osc.start(t);
   osc.stop(t + duration + 0.02);
+}
+
+/** Pitch multiplier for the selected octave. */
+function pitchShift(): number {
+  return octave === "low" ? 0.5 : octave === "high" ? 2 : 1;
 }
 
 // CDEFGAB, three octaves up from the octave below middle C (C3 → B5). The note
@@ -71,10 +132,11 @@ for (let octave = 3; octave <= 5; octave++) {
 
 /** Play the scale note for a 0-based position, clamping at the top note. */
 export function click(index: number): void {
-  blip(NOTES[Math.max(0, Math.min(index, NOTES.length - 1))], "square", 0.05, 0.06);
+  const note = NOTES[Math.max(0, Math.min(index, NOTES.length - 1))];
+  blip(note * pitchShift(), "square", 0.06, 0.06);
 }
 
 /** A low buzz for a rejected word or a disallowed key. */
 export function beep(): void {
-  blip(150, "sawtooth", 0.08, 0.18);
+  blip(150 * pitchShift(), "sawtooth", 0.08, 0.18);
 }
