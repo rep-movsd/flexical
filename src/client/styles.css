@@ -31,6 +31,18 @@ body {
   color: var(--fg);
   font-family: var(--font);
   -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Selection is off app-wide except in the peek/reveal windows and form fields. */
+input,
+textarea,
+.peek-words,
+.peek-words * {
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 a {
@@ -1227,6 +1239,37 @@ h3 {
 .mtopbar__title {
   font-size: 1.1rem;
   font-weight: 700;
+}
+
+/* The date doubles as a button that opens the native date picker. */
+.mtopbar__date {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.mtopbar__datebtn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Hidden real input; the button opens it via showPicker(). */
+.mtopbar__dateinput {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: none;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .mtopbar__btn {

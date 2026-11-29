@@ -1,7 +1,6 @@
 import { Component } from "preact";
 import { AppContext, type AppContextValue } from "../context";
 import { loadDictionary } from "../dictionary";
-import { gameDateString } from "../time";
 import { click, beep, success, shuffleSound } from "../sound";
 import { buzz } from "../haptics";
 import { MIN_WORD_LENGTH, pointsForLength } from "../../shared/engine/scoring";
@@ -295,31 +294,28 @@ export class GameScreen extends Component<Props, State> {
         marks: marksFor(word, badgeWords, game.shortestSeedLength),
       }));
 
-      // Today's game carries the local timed attempt.
-      const isToday = game.id === gameDateString();
+      // Every game carries a local timed attempt (hare) until it's been played.
       let hare: HareState | null = null;
       let hareDone = false;
-      if (isToday) {
-        const stored = readHare(game.id);
-        if (stored) {
-          if (!stored.done && stored.startedAt !== 0 && Date.now() - stored.startedAt >= HARE_MS) {
-            // The window elapsed while the tab was away.
-            hare = {
-              ...stored,
-              done: true,
-              hareCount: Math.max(stored.hareCount, found.length),
-            };
-            writeHare(game.id, hare);
-            hareDone = true;
-          } else {
-            hare = stored;
-          }
-        } else if (me?.harePlayed) {
-          // Attempted in another browser; nothing local to resume.
-          hare = { startedAt: 0, hareCount: me.hareCount, done: true };
+      const stored = readHare(game.id);
+      if (stored) {
+        if (!stored.done && stored.startedAt !== 0 && Date.now() - stored.startedAt >= HARE_MS) {
+          // The window elapsed while the tab was away.
+          hare = {
+            ...stored,
+            done: true,
+            hareCount: Math.max(stored.hareCount, found.length),
+          };
+          writeHare(game.id, hare);
+          hareDone = true;
+        } else {
+          hare = stored;
         }
-        // else: not attempted yet — the clock starts on the first letter.
+      } else if (me?.harePlayed) {
+        // Attempted in another browser; nothing local to resume.
+        hare = { startedAt: 0, hareCount: me.hareCount, done: true };
       }
+      // else: not attempted yet — the clock starts on the first letter.
 
       this.setState({
         ...EMPTY,
@@ -349,22 +345,21 @@ export class GameScreen extends Component<Props, State> {
   // --- Timed attempt ---------------------------------------------------------
 
   /**
-   * True before today's timed attempt has begun: the letters are hidden and a
+   * True before a game's timed attempt has begun: the letters are hidden and a
    * Start button is shown, so an unsaved open can't be used to study the tiles.
    */
   private needsStart(): boolean {
     const { game, found, hare, hareDone, locked } = this.state;
-    if (!game || game.id !== gameDateString()) return false;
-    if (locked || hareDone) return false;
+    if (!game || locked || hareDone) return false;
     if (found.length > 0) return false;
     if (hare && (hare.done || hare.startedAt !== 0)) return false;
     return true;
   }
 
-  /** Arm the clock for today's game (the Start button, or a first letter). */
+  /** Arm the clock for a game (the Start button, or a first letter). */
   private ensureTimerStarted = (): void => {
     const { game, hare } = this.state;
-    if (!game || game.id !== gameDateString()) return;
+    if (!game) return;
     if (hare && (hare.done || hare.startedAt !== 0)) return;
     const now = Date.now();
     const next: HareState = { startedAt: now, hareCount: hare?.hareCount ?? 0, done: false };
@@ -653,7 +648,6 @@ export class GameScreen extends Component<Props, State> {
       hareDone,
       drawerOpen,
     } = this.state;
-    const isToday = game.id === gameDateString();
     const start = this.needsStart();
     const disabled = locked || hareDone;
     // The word row shows the draft while typing, else the last result, colored.
@@ -678,7 +672,7 @@ export class GameScreen extends Component<Props, State> {
               {locked ? (
                 <span class="mgame__revealed">Revealed</span>
               ) : (
-                isToday && !hare?.done && <Timer msLeft={this.hareMsLeft()} />
+                !hare?.done && <Timer msLeft={this.hareMsLeft()} />
               )}
             </span>
             <span class="mgame__pts">
