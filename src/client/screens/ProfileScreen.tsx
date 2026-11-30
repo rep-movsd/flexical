@@ -2,6 +2,8 @@ import { Component } from "preact";
 import { route } from "preact-router";
 import { AppContext, type AppContextValue } from "../context";
 import { SoundSettings } from "../components/SoundSettings";
+import { FlaggedWords } from "../components/FlaggedWords";
+import { hasRole, ROLES } from "../../shared/roles";
 
 /** Account summary, sound settings, and sign-out. */
 export class ProfileScreen extends Component {
@@ -47,6 +49,8 @@ export class ProfileScreen extends Component {
             Sign out
           </button>
         </section>
+
+        {hasRole(user.roles, ROLES.tester) && <FlaggedWords />}
       </div>
     );
   }

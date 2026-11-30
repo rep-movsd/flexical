@@ -63,7 +63,7 @@ authRoutes.post("/register", async (c) => {
 
   const session = await createSession(c.env.DB, id);
   setSessionCookie(c, session.id, session.expiresAt);
-  return c.json({ user: { id, username, createdAt: now } }, 201);
+  return c.json({ user: { id, username, createdAt: now, roles: 0 } }, 201);
 });
 
 authRoutes.post("/login", async (c) => {
@@ -75,7 +75,7 @@ authRoutes.post("/login", async (c) => {
   }
 
   const row = await c.env.DB.prepare(
-    `SELECT id, username, salt, hash, iterations, created_at
+    `SELECT id, username, salt, hash, iterations, created_at, roles
      FROM users WHERE username_lower = ?`,
   )
     .bind(username.toLowerCase())
@@ -86,6 +86,7 @@ authRoutes.post("/login", async (c) => {
       hash: string;
       iterations: number;
       created_at: number;
+      roles: number;
     }>();
 
   // Same response whether the user is unknown or the password is wrong.
@@ -98,7 +99,9 @@ authRoutes.post("/login", async (c) => {
 
   const session = await createSession(c.env.DB, row.id);
   setSessionCookie(c, session.id, session.expiresAt);
-  return c.json({ user: { id: row.id, username: row.username, createdAt: row.created_at } });
+  return c.json({
+    user: { id: row.id, username: row.username, createdAt: row.created_at, roles: row.roles },
+  });
 });
 
 authRoutes.post("/logout", async (c) => {

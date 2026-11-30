@@ -11,6 +11,7 @@ interface SessionUserRow {
   id: string;
   username: string;
   created_at: number;
+  roles: number;
   expires_at: number;
 }
 
@@ -37,7 +38,7 @@ export async function getSessionUser(
   const row = await db
     .prepare(
       `SELECT u.id AS id, u.username AS username, u.created_at AS created_at,
-              s.expires_at AS expires_at
+              u.roles AS roles, s.expires_at AS expires_at
        FROM sessions s
        JOIN users u ON u.id = s.user_id
        WHERE s.id = ?`,
@@ -50,7 +51,7 @@ export async function getSessionUser(
     await deleteSession(db, sessionId);
     return null;
   }
-  return { id: row.id, username: row.username, createdAt: row.created_at };
+  return { id: row.id, username: row.username, createdAt: row.created_at, roles: row.roles };
 }
 
 export async function deleteSession(db: D1Database, sessionId: string): Promise<void> {

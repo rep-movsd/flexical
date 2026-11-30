@@ -3,6 +3,7 @@ import type {
   AllTimeSort,
   ApiError,
   Board,
+  FlaggedWord,
   GameLeaderboardResponse,
   GameResponse,
   OpponentResponse,
@@ -128,5 +129,16 @@ export class Api {
       "GET",
       `/api/users/${encodeURIComponent(username)}/scores`,
     );
+  }
+
+  /** Flag a word for the dictionary (testers only). */
+  flagWord(word: string): Promise<{ word: string; flagged: boolean }> {
+    return this.request<{ word: string; flagged: boolean }>("POST", "/api/words", { word });
+  }
+
+  /** List every word testers have flagged (testers only). */
+  async listFlaggedWords(): Promise<FlaggedWord[]> {
+    const { words } = await this.request<{ words: FlaggedWord[] }>("GET", "/api/words");
+    return words;
   }
 }

@@ -1,8 +1,9 @@
 import { Component } from "preact";
 import { AppContext, type AppContextValue } from "../context";
 import { loadDictionary } from "../dictionary";
-import { click, beep, success, shuffleSound } from "../sound";
+import { click, beep, success, shuffleSound, paper } from "../sound";
 import { buzz } from "../haptics";
+import { hasRole, ROLES } from "../../shared/roles";
 import { MIN_WORD_LENGTH, pointsForLength } from "../../shared/engine/scoring";
 import { isBuildable, toLetterSet } from "../../shared/engine/letters";
 import type { BadgeKind, BadgeWords, GameView } from "../../shared/types";
@@ -93,6 +94,8 @@ interface State {
   cheatWords: string[] | null;
   /** Mobile: the bottom drawer is expanded. */
   drawerOpen: boolean;
+  /** True while a flagged word is flashing before it clears. */
+  flagging: boolean;
 }
 
 const EMPTY_BADGE_WORDS: BadgeWords = { sun: null, star: null };
@@ -116,6 +119,7 @@ const EMPTY: State = {
   cheating: false,
   cheatWords: null,
   drawerOpen: false,
+  flagging: false,
 };
 
 /** Badge marks for one word, given what we know about the seed. */
@@ -145,6 +149,7 @@ export class GameScreen extends Component<Props, State> {
   private alive = true;
   private saveTimer?: ReturnType<typeof setTimeout>;
   private ticker?: ReturnType<typeof setInterval>;
+  private flagTimer?: ReturnType<typeof setTimeout>;
   /** Focus the word input once the attempt starts (see componentDidUpdate). */
   private focusAfterStart = false;
 
@@ -180,6 +185,7 @@ export class GameScreen extends Component<Props, State> {
     window.removeEventListener("pagehide", this.onHide);
     if (this.saveTimer) clearTimeout(this.saveTimer);
     if (this.ticker) clearInterval(this.ticker);
+    if (this.flagTimer) clearTimeout(this.flagTimer);
   }
 
   /** Best-effort flush when the page is being hidden or closed. */
@@ -460,6 +466,26 @@ export class GameScreen extends Component<Props, State> {
     this.setState({ draft: "", message: null });
   };
 
+  /** Flag the current draft for the dictionary (testers only). */
+  private flagWord = async (): Promise<void> => {
+    const { game, draft } = this.state;
+    const word = draft.trim().toLowerCase();
+    if (!game || !word) return;
+    const { api } = this.context as AppContextValue;
+    paper();
+    this.setState({ flagging: true });
+    try {
+      await api.flagWord(word);
+    } catch {
+      // Ignore — the flash still clears below.
+    }
+    if (!this.alive) return;
+    if (this.flagTimer) clearTimeout(this.flagTimer);
+    this.flagTimer = setTimeout(() => {
+      if (this.alive) this.setState({ draft: "", message: null, flagging: false });
+    }, 450);
+  };
+
   private tryWord = (): void => {
     const { draft, game, dict, found, locked, hareDone } = this.state;
     if (!game || !dict || locked || hareDone) return;
@@ -647,6 +673,8 @@ export class GameScreen extends Component<Props, State> {
       hare,
       hareDone,
       drawerOpen,
+      dict,
+      flagging,
     } = this.state;
     const start = this.needsStart();
     const disabled = locked || hareDone;
@@ -654,6 +682,11 @@ export class GameScreen extends Component<Props, State> {
     const rowWord = draft || message?.word || "";
     const rowTone = draft ? "" : (message?.tone ?? "");
     const total = game.counts.reduce((sum, c) => sum + c.count, 0);
+    // Testers can flag a word that isn't in the dictionary.
+    const canFlag =
+      draft.length > 0 &&
+      !(dict?.has(draft.toLowerCase()) ?? true) &&
+      hasRole((this.context as AppContextValue).store.session?.roles ?? 0, ROLES.tester);
 
     const letters = order.length ? order : game.letters;
     const n = letters.length;
@@ -717,9 +750,23 @@ export class GameScreen extends Component<Props, State> {
 
           {!locked && (
             <div class="mgame__actions">
+              {canFlag && (
+                <button
+                  type="button"
+                  class="mact mact--flag"
+                  title="Flag this word for review"
+                  aria-label="Flag this word for review"
+                  onPointerDown={(event) => {
+                    if (event.button !== 0) return;
+                    void this.flagWord();
+                  }}
+                >
+                  <Icon name="pencil" size={20} />
+                </button>
+              )}
               <button
                 type="button"
-                class="mact"
+                class="mact mgame__backspace"
                 title="Backspace"
                 aria-label="Backspace"
                 disabled={disabled || !draft}
@@ -730,30 +777,37 @@ export class GameScreen extends Component<Props, State> {
               >
                 <Icon name="backspace" size={22} />
               </button>
-              <button
-                type="button"
-                class="mact"
-                title="Clear"
-                aria-label="Clear"
-                disabled={disabled || !draft}
-                onPointerDown={(event) => {
-                  if (event.button !== 0) return;
-                  this.clearDraft();
-                }}
-              >
-                <Icon name="close" size={20} />
-              </button>
             </div>
           )}
 
           {!locked && (
             <div class="mgame__word">
-              <span class={rowTone ? `mgame__draft mgame__draft--${rowTone}` : "mgame__draft"}>
+              <span
+                class={
+                  "mgame__draft" +
+                  (rowTone ? ` mgame__draft--${rowTone}` : "") +
+                  (flagging ? " mgame__draft--flagging" : "")
+                }
+              >
                 {rowWord}
                 {!draft && message?.tone === "ok" && message.points ? (
                   <span class="mgame__pts"> +{message.points}</span>
                 ) : null}
               </span>
+              {draft && !disabled && (
+                <button
+                  type="button"
+                  class="mgame__clear"
+                  title="Clear"
+                  aria-label="Clear"
+                  onPointerDown={(event) => {
+                    if (event.button !== 0) return;
+                    this.clearDraft();
+                  }}
+                >
+                  <Icon name="close" size={16} />
+                </button>
+              )}
             </div>
           )}
 

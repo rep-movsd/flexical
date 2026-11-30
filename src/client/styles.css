@@ -943,6 +943,29 @@ h3 {
   color: var(--fg-muted);
 }
 
+/* Tester-only: the words flagged for the dictionary. */
+.flagged {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  max-height: 55vh;
+  overflow-y: auto;
+}
+
+.flagged__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.flagged__row .found__word {
+  font-size: 1rem;
+  padding: 3px 12px;
+}
+
 /* ---------- Responsive: stack the panes on small screens ---------- */
 
 @media (max-width: 1023px) {
@@ -1457,6 +1480,17 @@ h3 {
   cursor: default;
 }
 
+/* Backspace sits on the right of the actions row. */
+.mgame__backspace {
+  margin-left: auto;
+}
+
+/* The tester "flag this word" button. */
+.mact--flag {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
 .mgame__word {
   flex: 0 0 auto;
   display: flex;
@@ -1472,9 +1506,9 @@ h3 {
 .mgame__draft {
   flex: 1;
   min-width: 0;
-  font-size: 1.5rem;
+  font-size: 1.3rem;
   font-weight: 800;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   overflow: hidden;
   white-space: nowrap;
@@ -1491,6 +1525,22 @@ h3 {
 
 .mgame__draft--err {
   color: var(--danger);
+}
+
+/* A flagged word flashes (invalid style) before it clears. */
+@keyframes draft-flash {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.15;
+  }
+}
+
+.mgame__draft--flagging {
+  color: var(--danger);
+  animation: draft-flash 0.15s linear 3;
 }
 
 .mgame__pts {

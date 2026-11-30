@@ -12,6 +12,8 @@ export interface PublicUser {
   id: string;
   username: string;
   createdAt: number;
+  /** Bitfield of role flags (see shared/roles.ts). */
+  roles: number;
 }
 
 /** The puzzle as sent to the client. Seed words are never included. */
@@ -130,6 +132,14 @@ export interface PeekResult {
 export interface RevealResult {
   answers: string[];
   locked: boolean;
+}
+
+/** A word a tester flagged for the dictionary. */
+export interface FlaggedWord {
+  word: string;
+  /** Username of the flagger, if still known. */
+  username: string | null;
+  createdAt: number;
 }
 
 export interface ApiError {

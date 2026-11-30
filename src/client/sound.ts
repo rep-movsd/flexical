@@ -157,3 +157,30 @@ export function shuffleSound(): void {
     osc.stop(t + 0.19);
   });
 }
+
+/** A short filtered-noise rustle — like filing a piece of paper. */
+export function paper(): void {
+  withContext((c, t) => {
+    const duration = 0.24;
+    const frames = Math.max(1, Math.floor(c.sampleRate * duration));
+    const buffer = c.createBuffer(1, frames, c.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < frames; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / frames);
+    }
+    const src = c.createBufferSource();
+    src.buffer = buffer;
+    const filter = c.createBiquadFilter();
+    filter.type = "highpass";
+    filter.frequency.value = 1400;
+    const gain = c.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.2 * volume, t + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(c.destination);
+    src.start(t);
+    src.stop(t + duration);
+  });
+}
