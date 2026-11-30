@@ -38,6 +38,8 @@ interface Message {
   tone: MsgTone;
   /** Points awarded, when the word was accepted. */
   points?: number;
+  /** The word was rejected only because it's not in the dictionary. */
+  unknown?: boolean;
 }
 
 function hareKey(gameId: string): string {
@@ -468,8 +470,8 @@ export class GameScreen extends Component<Props, State> {
 
   /** Flag the current draft for the dictionary (testers only). */
   private flagWord = async (): Promise<void> => {
-    const { game, draft } = this.state;
-    const word = draft.trim().toLowerCase();
+    const { game, draft, message } = this.state;
+    const word = (draft || message?.word || "").trim().toLowerCase();
     if (!game || !word) return;
     const { api } = this.context as AppContextValue;
     paper();
@@ -493,9 +495,9 @@ export class GameScreen extends Component<Props, State> {
     if (!word) return;
 
     const shown = word.toUpperCase();
-    const fail = (text: string, tone: "warn" | "err"): void => {
+    const fail = (text: string, tone: "warn" | "err", unknown = false): void => {
       beep();
-      this.setState({ message: { text, word: shown, tone }, draft: "" });
+      this.setState({ message: { text, word: shown, tone, unknown }, draft: "" });
     };
 
     if (word.length < MIN_WORD_LENGTH) return fail(`${shown} is too short`, "err");
@@ -505,7 +507,7 @@ export class GameScreen extends Component<Props, State> {
     if (!isBuildable(word, toLetterSet(game.letters))) {
       return fail(`${shown} uses letters that aren't allowed`, "err");
     }
-    if (!dict.has(word)) return fail(`${shown} is not in the dictionary`, "err");
+    if (!dict.has(word)) return fail(`${shown} is not in the dictionary`, "err", true);
 
     const points = pointsForLength(word.length, game.k);
     const nextFound = [...found, { word, points, marks: [] }];
@@ -673,7 +675,6 @@ export class GameScreen extends Component<Props, State> {
       hare,
       hareDone,
       drawerOpen,
-      dict,
       flagging,
     } = this.state;
     const start = this.needsStart();
@@ -682,10 +683,9 @@ export class GameScreen extends Component<Props, State> {
     const rowWord = draft || message?.word || "";
     const rowTone = draft ? "" : (message?.tone ?? "");
     const total = game.counts.reduce((sum, c) => sum + c.count, 0);
-    // Testers can flag a word that isn't in the dictionary.
+    // Testers can flag a word that was just rejected as unknown.
     const canFlag =
-      draft.length > 0 &&
-      !(dict?.has(draft.toLowerCase()) ?? true) &&
+      !!message?.unknown &&
       hasRole((this.context as AppContextValue).store.session?.roles ?? 0, ROLES.tester);
 
     const letters = order.length ? order : game.letters;
