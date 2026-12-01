@@ -519,7 +519,7 @@ export class GameScreen extends Component<Props, State> {
         : prevHare;
     if (hare && hare !== prevHare) writeHare(game.id, hare);
 
-    success();
+    success(word.length);
     this.setState({
       found: nextFound,
       draft: "",

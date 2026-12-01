@@ -13,6 +13,7 @@ import {
   MIN_WORD_LENGTH,
   scoreWords,
   toLetterSet,
+  totalAnswers,
   type Badges,
 } from "../../shared/engine";
 import type { Board } from "../../shared/types";
@@ -204,6 +205,17 @@ gameRoutes.get("/:id/leaderboard", async (c) => {
   if (!playableDate(id, gameDate())) return c.json({ error: "invalid_date" }, 400);
 
   const game = await ensureGame(db, id);
+  const total = totalAnswers(
+    JSON.parse(game.answer_counts_json || "[]") as { length: number; count: number }[],
+  );
+  // A crown for anyone who found every answer — on the board matching when they
+  // did it (hares if the whole run was inside the timed window, else tortoises).
+  const crownFor = (row: { words_found: number; hare_count: number }): boolean => {
+    if (total <= 0 || row.words_found < total) return false;
+    const inHare = row.hare_count >= total;
+    return board === "hares" ? inHare : !inHare;
+  };
+
   const rows = await gameLeaderboard(db, game.id, 10, board);
   const top = rows.map((row, index) => ({
     rank: index + 1,
@@ -213,6 +225,7 @@ gameRoutes.get("/:id/leaderboard", async (c) => {
     badges: computeBadges(wordsOf(row), game.seed_a) as Badges,
     hareScore: row.hare_score,
     harePlayed: row.hare_played === 1,
+    crown: crownFor(row),
   }));
 
   // The current player, if they have a run that isn't already in the top 10.
@@ -229,6 +242,7 @@ gameRoutes.get("/:id/leaderboard", async (c) => {
         badges: computeBadges(wordsOf(ranked), game.seed_a) as Badges,
         hareScore: ranked.hare_score,
         harePlayed: ranked.hare_played === 1,
+        crown: crownFor(ranked),
       };
     }
   }

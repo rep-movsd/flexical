@@ -281,7 +281,14 @@ export class MobileLeaderboardPanel extends Component<Props, State> {
     return (
       <tr class={mine ? "board__me" : undefined} key={`${row.username}-${mine ? "me" : "top"}`}>
         <td>{row.rank}</td>
-        <td>{row.username}</td>
+        <td>
+          {row.crown && (
+            <span class="crown" title="Found every word" aria-label="Found every word">
+              👑
+            </span>
+          )}
+          {row.username}
+        </td>
         <td class="board__num">{row.score}</td>
         <td class="board__badge">
           <span class={row.badges.sun ? "badge-cell" : "badge-cell badge-cell--off"}>

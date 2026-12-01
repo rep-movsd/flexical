@@ -144,6 +144,7 @@ export interface LeaderboardDbRow {
   score: number;
   hare_score: number;
   hare_played: number;
+  hare_count: number;
   words_found: number;
   words_json: string;
 }
@@ -160,7 +161,8 @@ export async function gameLeaderboard(
   const { results } = await db
     .prepare(
       `SELECT u.username AS username, p.score AS score, p.hare_score AS hare_score,
-              p.hare_played AS hare_played, p.words_found AS words_found, p.words_json AS words_json
+              p.hare_played AS hare_played, p.hare_count AS hare_count,
+              p.words_found AS words_found, p.words_json AS words_json
        FROM plays p JOIN users u ON u.id = p.user_id
        WHERE p.game_id = ? ${where}
        ORDER BY ${order}
@@ -230,6 +232,7 @@ export interface RankedPlay {
   score: number;
   hare_score: number;
   hare_played: number;
+  hare_count: number;
   words_found: number;
   words_json: string;
 }
@@ -246,7 +249,8 @@ export async function playerRank(
   const play = await db
     .prepare(
       `SELECT u.username AS username, p.score AS score, p.hare_score AS hare_score,
-              p.hare_played AS hare_played, p.words_found AS words_found,
+              p.hare_played AS hare_played, p.hare_count AS hare_count,
+              p.words_found AS words_found,
               p.words_json AS words_json, p.finished_at AS finished_at
        FROM plays p JOIN users u ON u.id = p.user_id
        WHERE p.game_id = ? AND p.user_id = ? ${where}`,
@@ -270,6 +274,7 @@ export async function playerRank(
     score: play.score,
     hare_score: play.hare_score,
     hare_played: play.hare_played,
+    hare_count: play.hare_count,
     words_found: play.words_found,
     words_json: play.words_json,
   };

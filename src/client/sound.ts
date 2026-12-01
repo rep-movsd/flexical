@@ -133,11 +133,20 @@ export function beep(): void {
   blip(150 * pitchShift(), "sawtooth", 0.18, 0.18);
 }
 
-/** Two clear notes — a "ti-ding" — when a word scores. */
-export function success(): void {
+/** A fast rising run of `length` notes (one per letter) when a word scores. */
+export function success(length: number): void {
   const shift = pitchShift();
-  blip(1318.5 * shift, "sine", 0.2, 0.07); // E6
-  setTimeout(() => blip(1760 * shift, "sine", 0.22, 0.22), 75); // A6
+  const n = Math.max(1, Math.min(Math.trunc(length), 24));
+  for (let i = 0; i < n; i++) {
+    const octave = Math.floor(i / SEMITONES.length);
+    const semi = SEMITONES[i % SEMITONES.length];
+    const freq = 523.25 * 2 ** octave * 2 ** (semi / 12) * shift; // C5 upward
+    const last = i === n - 1;
+    setTimeout(
+      () => blip(freq, "sine", last ? 0.22 : 0.18, last ? 0.18 : 0.09),
+      i * 50,
+    );
+  }
 }
 
 /** A quick rising "swish" when the letters are shuffled. */

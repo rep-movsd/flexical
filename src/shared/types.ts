@@ -82,6 +82,8 @@ export interface LeaderboardRow {
   badges: Badges;
   hareScore: number;
   harePlayed: boolean;
+  /** Found every answer for the day (on this board's timing). */
+  crown: boolean;
 }
 
 /** A game board: the top rows plus the viewer's own row if outside the top. */
