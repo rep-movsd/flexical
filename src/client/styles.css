@@ -980,6 +980,37 @@ h3 {
   padding: 3px 12px;
 }
 
+/* Anonymous feedback box. */
+.feedback__input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 92px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  resize: vertical;
+}
+
+.feedback__input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.feedback__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.feedback .flash {
+  margin: 10px 0 0;
+}
+
 /* ---------- Responsive: stack the panes on small screens ---------- */
 
 @media (max-width: 1023px) {

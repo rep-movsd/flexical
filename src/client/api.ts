@@ -141,4 +141,20 @@ export class Api {
     const { words } = await this.request<{ words: FlaggedWord[] }>("GET", "/api/words");
     return words;
   }
+
+  /** How many feedback submissions this device has left. */
+  feedbackStatus(device: string): Promise<{ count: number; remaining: number }> {
+    return this.request<{ count: number; remaining: number }>(
+      "GET",
+      `/api/feedback?device=${encodeURIComponent(device)}`,
+    );
+  }
+
+  /** Send anonymous feedback. */
+  sendFeedback(device: string, message: string): Promise<{ ok: true; remaining: number }> {
+    return this.request<{ ok: true; remaining: number }>("POST", "/api/feedback", {
+      device,
+      message,
+    });
+  }
 }
