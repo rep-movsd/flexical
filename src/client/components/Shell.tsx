@@ -55,7 +55,7 @@ export class Shell extends Component<{ children?: ComponentChildren }, State> {
     const session = ctx?.store.session ?? null;
     // The game board uses the full width; other pages stay narrow.
     const game = path === "/" || path.startsWith("/play");
-    const accountLabel = session?.username ?? "Sign in";
+    const accountLabel = session?.username ?? "Profile";
 
     const today = gameDateString();
     let date = today;
@@ -107,7 +107,7 @@ export class Shell extends Component<{ children?: ComponentChildren }, State> {
                 <Icon name="help" size={20} />
               </button>
               <a
-                href={session ? "/profile" : "/signin"}
+                href="/profile"
                 class="mtopbar__btn"
                 title={accountLabel}
                 aria-label={accountLabel}
