@@ -299,7 +299,7 @@ h3 {
 }
 
 .ready-card {
-  width: min(380px, 92vw);
+  width: min(380px, 100%);
   display: grid;
   gap: 14px;
   justify-items: center;
@@ -1170,7 +1170,7 @@ h3 {
 }
 
 .modal {
-  width: min(560px, 94vw);
+  width: min(560px, 100%);
   max-height: 85vh;
   overflow: auto;
   padding: 20px;
