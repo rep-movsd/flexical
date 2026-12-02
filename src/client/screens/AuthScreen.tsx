@@ -82,6 +82,10 @@ export class AuthScreen extends Component<{}, State> {
           <p class="muted">
             Accounts keep your stats and put you on the leaderboard. You can play without one.
           </p>
+          <p class="muted">
+            <strong>No email needed</strong> — just pick a username and password. There's{" "}
+            <strong>no password recovery</strong>, so choose something you'll remember.
+          </p>
 
           <div class="tabs">
             <button

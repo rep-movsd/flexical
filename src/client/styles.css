@@ -637,6 +637,22 @@ h3 {
   gap: 6px;
 }
 
+/* Sectioned help. */
+.help__section + .help__section {
+  margin-top: 18px;
+}
+
+.help__title {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+  color: var(--fg);
+}
+
+.help__section .muted {
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+}
+
 .help .badge-icon {
   font-size: 0.95rem;
 }
