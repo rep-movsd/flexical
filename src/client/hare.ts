@@ -2,6 +2,8 @@
 // It lives in localStorage, keyed by game id, and is deliberately not tied to an
 // account — signing in forgets it (see clearHareTimers).
 
+import { getJSON, keys, removeKey, setJSON } from "./storage";
+
 /** localStorage key prefix for a game's locally tracked hare timer. */
 const HARE_KEY_PREFIX = "flexical:hare:";
 
@@ -19,30 +21,16 @@ function hareKey(gameId: string): string {
 }
 
 export function readHare(gameId: string): HareState | null {
-  try {
-    const raw = localStorage.getItem(hareKey(gameId));
-    return raw ? (JSON.parse(raw) as HareState) : null;
-  } catch {
-    return null;
-  }
+  return getJSON<HareState>(hareKey(gameId));
 }
 
 export function writeHare(gameId: string, state: HareState): void {
-  try {
-    localStorage.setItem(hareKey(gameId), JSON.stringify(state));
-  } catch {
-    // ignore (private mode, quota, …)
-  }
+  setJSON(hareKey(gameId), state);
 }
 
 /** Remove every game's local hare timer (called when signing in). */
 export function clearHareTimers(): void {
-  try {
-    for (let i = localStorage.length - 1; i >= 0; i--) {
-      const key = localStorage.key(i);
-      if (key?.startsWith(HARE_KEY_PREFIX)) localStorage.removeItem(key);
-    }
-  } catch {
-    // ignore (private mode, …)
+  for (const key of keys()) {
+    if (key.startsWith(HARE_KEY_PREFIX)) removeKey(key);
   }
 }

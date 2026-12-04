@@ -1,6 +1,11 @@
 /* Flexical — single hand-written stylesheet.
    Mobile-first: the whole app is one centered phone-width column at every
-   viewport size. Only designated inner panes scroll — never the page. */
+   viewport size. Only designated inner panes scroll — never the page.
+
+   Sections, in order: shell/navigation · panels & pages · game layout ·
+   buttons · flash/result · badges · found words · word stats · forms ·
+   leaderboard · archive · profile · compact phone layout · modal · opponents ·
+   mobile app layout · bottom drawer · drawer panels. */
 /* Self-hosted Roboto (latin) — a clean, readable sans. */
 @font-face {
   font-family: "Roboto";

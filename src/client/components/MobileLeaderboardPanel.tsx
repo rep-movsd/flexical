@@ -2,15 +2,14 @@ import { Component } from "preact";
 import { route } from "preact-router";
 import { AppContext, type AppContextValue } from "../context";
 import { gameDateString } from "../time";
+import { MIN_GAME_DATE } from "../../shared/config";
 import { MIN_WORD_LENGTH } from "../../shared/engine";
 import type { AllTimeRow, AnswerCount, Board, LeaderboardRow } from "../../shared/types";
-import { BadgeIcon } from "./BadgeIcons";
+import { cx } from "../cx";
 import { Icon } from "./icons";
+import { LeaderboardTable } from "./LeaderboardTable";
 import { Modal } from "./Modal";
 import { WordStats } from "./WordStats";
-
-/** Earliest game date (mirrors the server's MIN_GAME_DATE). */
-const MIN_DATE = "2026-01-01";
 
 type Mode = "day" | "all";
 
@@ -65,6 +64,8 @@ export class MobileLeaderboardPanel extends Component<Props, State> {
     confirming: false,
   };
   private alive = true;
+  /** Cancels an in-flight board load when a newer one starts or we unmount. */
+  private abort?: AbortController;
 
   componentDidMount(): void {
     this.load();
@@ -72,27 +73,37 @@ export class MobileLeaderboardPanel extends Component<Props, State> {
 
   componentWillUnmount(): void {
     this.alive = false;
+    this.abort?.abort();
   }
 
   private load(): void {
     this.alive = true;
+    this.abort?.abort();
+    const abort = new AbortController();
+    this.abort = abort;
     this.setState({ loading: true, error: null });
     const { api } = this.context as AppContextValue;
     const { mode, date, board } = this.state;
+    const fail = (): void => {
+      if (abort.signal.aborted) return;
+      if (this.alive) this.setState({ loading: false, error: "Could not load the board." });
+    };
     if (mode === "all") {
       api
-        .getAllTime("points", board)
-        .then((rows) => this.alive && this.setState({ rows, loading: false }))
-        .catch(
-          () => this.alive && this.setState({ loading: false, error: "Could not load the board." }),
-        );
+        .getAllTime("points", board, abort.signal)
+        .then((rows) => {
+          if (this.alive && !abort.signal.aborted) this.setState({ rows, loading: false });
+        })
+        .catch(fail);
     } else {
       api
-        .getGameLeaderboard(date, board)
-        .then((r) => this.alive && this.setState({ top: r.top, me: r.me, loading: false }))
-        .catch(
-          () => this.alive && this.setState({ loading: false, error: "Could not load the board." }),
-        );
+        .getGameLeaderboard(date, board, abort.signal)
+        .then((r) => {
+          if (this.alive && !abort.signal.aborted) {
+            this.setState({ top: r.top, me: r.me, loading: false });
+          }
+        })
+        .catch(fail);
     }
   }
 
@@ -257,7 +268,7 @@ export class MobileLeaderboardPanel extends Component<Props, State> {
             <input
               type="date"
               class="datepicker"
-              min={MIN_DATE}
+              min={MIN_GAME_DATE}
               max={today}
               value={date}
               aria-label="Pick a date"
@@ -265,7 +276,7 @@ export class MobileLeaderboardPanel extends Component<Props, State> {
             />
             <button
               type="button"
-              class={mode === "all" ? "mboard__all mboard__all--active" : "mboard__all"}
+              class={cx("mboard__all", mode === "all" && "mboard__all--active")}
               aria-pressed={mode === "all"}
               onClick={() => this.setMode(mode === "all" ? "day" : "all")}
             >
@@ -285,14 +296,14 @@ export class MobileLeaderboardPanel extends Component<Props, State> {
           <div class="tabs">
             <button
               type="button"
-              class={board === "hares" ? "tabs__tab tabs__tab--active" : "tabs__tab"}
+              class={cx("tabs__tab", board === "hares" && "tabs__tab--active")}
               onClick={() => this.setBoard("hares")}
             >
               Hares
             </button>
             <button
               type="button"
-              class={board === "tortoises" ? "tabs__tab tabs__tab--active" : "tabs__tab"}
+              class={cx("tabs__tab", board === "tortoises" && "tabs__tab--active")}
               onClick={() => this.setBoard("tortoises")}
             >
               Tortoises
@@ -311,21 +322,13 @@ export class MobileLeaderboardPanel extends Component<Props, State> {
         {!loading && mode === "all" && rows.length === 0 && <p class="muted">No scores yet.</p>}
 
         {mode === "day" && (top.length > 0 || me) && (
-          <table class="board">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Player</th>
-                <th class="board__num">{board === "hares" ? "Hare" : "Total"}</th>
-                <th class="board__badge">☀</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {top.map((row) => this.dayRow(row, false))}
-              {me && this.dayRow(me, true)}
-            </tbody>
-          </table>
+          <LeaderboardTable
+            board={board}
+            top={top}
+            me={me}
+            peekStyle="icon"
+            onPeek={(username) => void this.openPeek(username)}
+          />
         )}
 
         {mode === "all" && rows.length > 0 && (
@@ -353,39 +356,6 @@ export class MobileLeaderboardPanel extends Component<Props, State> {
           </table>
         )}
       </div>
-    );
-  }
-
-  private dayRow(row: LeaderboardRow, mine: boolean) {
-    return (
-      <tr class={mine ? "board__me" : undefined} key={`${row.username}-${mine ? "me" : "top"}`}>
-        <td>{row.rank}</td>
-        <td>
-          {row.crown && (
-            <span class="crown" title="Found every word" aria-label="Found every word">
-              👑
-            </span>
-          )}
-          {row.username}
-        </td>
-        <td class="board__num">{row.score}</td>
-        <td class="board__badge">
-          <span class={row.badges.sun ? "badge-cell" : "badge-cell badge-cell--off"}>
-            <BadgeIcon kind="sun" />
-          </span>
-        </td>
-        <td class="board__num">
-          <button
-            type="button"
-            class="iconbtn iconbtn--peek"
-            title={`Peek at ${row.username}'s words`}
-            aria-label={`Peek at ${row.username}'s words`}
-            onClick={() => void this.openPeek(row.username)}
-          >
-            <Icon name="eye" size={16} />
-          </button>
-        </td>
-      </tr>
     );
   }
 }

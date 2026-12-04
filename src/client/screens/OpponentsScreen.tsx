@@ -1,6 +1,7 @@
 import { Component } from "preact";
 import { AppContext, type AppContextValue } from "../context";
 import type { OpponentResponse } from "../../shared/types";
+import { cx } from "../cx";
 import { BadgeIcons } from "../components/BadgeIcons";
 
 interface Props {
@@ -21,6 +22,8 @@ export class OpponentsScreen extends Component<Props, State> {
 
   state: State = { query: "", loading: false, error: null, data: null };
   private alive = true;
+  /** Cancels an in-flight lookup when a newer one starts or we unmount. */
+  private abort?: AbortController;
 
   componentDidMount(): void {
     const initial = new URLSearchParams(window.location.search).get("u");
@@ -32,17 +35,26 @@ export class OpponentsScreen extends Component<Props, State> {
 
   componentWillUnmount(): void {
     this.alive = false;
+    this.abort?.abort();
   }
 
   private load(username: string): void {
     const name = username.trim();
     if (!name) return;
+    this.abort?.abort();
+    const abort = new AbortController();
+    this.abort = abort;
     this.setState({ loading: true, error: null, data: null });
     const { api } = this.context as AppContextValue;
     api
-      .getOpponentScores(name)
-      .then((data) => this.alive && this.setState({ data, loading: false }))
-      .catch(() => this.alive && this.setState({ loading: false, error: "No scores found for that player." }));
+      .getOpponentScores(name, abort.signal)
+      .then((data) => {
+        if (this.alive && !abort.signal.aborted) this.setState({ data, loading: false });
+      })
+      .catch(() => {
+        if (abort.signal.aborted) return;
+        if (this.alive) this.setState({ loading: false, error: "No scores found for that player." });
+      });
   }
 
   private submit = (event: Event): void => {
@@ -87,7 +99,7 @@ export class OpponentsScreen extends Component<Props, State> {
             {data.rows.length === 0 ? (
               <p class="muted">No games played yet.</p>
             ) : (
-              <div class={embedded ? "opponent__list opponent__list--flat" : "opponent__list"}>
+              <div class={cx("opponent__list", embedded && "opponent__list--flat")}>
                 <table class="board">
                   <thead>
                     <tr>

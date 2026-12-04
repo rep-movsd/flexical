@@ -1,11 +1,6 @@
 // Server-side game configuration.
 
-/**
- * Earliest selectable game date. Games exist for any date (the seed is a hash of
- * the date), so this just bounds the archive's date picker and rejects requests
- * outside the range.
- */
-export const MIN_GAME_DATE = "2026-01-01";
+export { MIN_GAME_DATE } from "../shared/config";
 
 /**
  * Whether revealing answers — peeking at another player's words, or cheating to

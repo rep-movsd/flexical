@@ -1,6 +1,7 @@
 import { Component } from "preact";
 import { AppContext, type AppContextValue } from "../context";
 import { deviceId } from "../device";
+import { cx } from "../cx";
 
 /** Longest message the UI allows (the API enforces this too). */
 const MAX = 200;
@@ -102,7 +103,7 @@ export class Feedback extends Component<Record<string, never>, State> {
           </>
         )}
         {message && (
-          <p class={message.kind === "ok" ? "flash flash--ok" : "flash flash--err"}>
+          <p class={cx("flash", message.kind === "ok" ? "flash--ok" : "flash--err")}>
             {message.text}
           </p>
         )}

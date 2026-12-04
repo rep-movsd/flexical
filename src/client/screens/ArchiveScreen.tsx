@@ -2,12 +2,11 @@ import { Component } from "preact";
 import { route } from "preact-router";
 import { AppContext, type AppContextValue } from "../context";
 import { gameDateString } from "../time";
+import { MIN_GAME_DATE } from "../../shared/config";
 import type { Board, LeaderboardRow } from "../../shared/types";
-import { BadgeIcon } from "../components/BadgeIcons";
+import { cx } from "../cx";
+import { LeaderboardTable } from "../components/LeaderboardTable";
 import { Modal } from "../components/Modal";
-
-/** Earliest game date the archive exposes (mirrors the server's MIN_GAME_DATE). */
-const MIN_DATE = "2026-01-01";
 
 interface Props {
   date?: string;
@@ -48,6 +47,8 @@ export class ArchiveScreen extends Component<Props, State> {
     peeking: false,
   };
   private alive = true;
+  /** Cancels an in-flight board load when a newer one starts or we unmount. */
+  private abort?: AbortController;
 
   componentDidMount(): void {
     this.load();
@@ -59,6 +60,7 @@ export class ArchiveScreen extends Component<Props, State> {
 
   componentWillUnmount(): void {
     this.alive = false;
+    this.abort?.abort();
   }
 
   private date(): string {
@@ -73,15 +75,21 @@ export class ArchiveScreen extends Component<Props, State> {
 
   private load(board: Board = this.state.board): void {
     this.alive = true;
+    this.abort?.abort();
+    const abort = new AbortController();
+    this.abort = abort;
     this.setState({ loading: true, error: null, top: [], me: null, peeked: null });
     const { api } = this.context as AppContextValue;
     api
-      .getGameLeaderboard(this.date(), board)
+      .getGameLeaderboard(this.date(), board, abort.signal)
       .then((response) => {
-        if (!this.alive) return;
+        if (!this.alive || abort.signal.aborted) return;
         this.setState({ top: response.top, me: response.me, loading: false });
       })
-      .catch(() => this.alive && this.setState({ loading: false, error: "Could not load the board." }));
+      .catch(() => {
+        if (abort.signal.aborted) return;
+        if (this.alive) this.setState({ loading: false, error: "Could not load the board." });
+      });
   }
 
   private pickDate = (event: Event): void => {
@@ -115,37 +123,6 @@ export class ArchiveScreen extends Component<Props, State> {
     }
   };
 
-  private row(row: LeaderboardRow, mine: boolean) {
-    return (
-      <tr class={mine ? "board__me" : undefined} key={`${row.username}-${mine ? "me" : "top"}`}>
-        <td>{row.rank}</td>
-        <td>
-          {row.crown && (
-            <span class="crown" title="Found every word" aria-label="Found every word">
-              👑
-            </span>
-          )}
-          {row.username}
-        </td>
-        <td class="board__num">{row.score}</td>
-        <td class="board__badge">
-          <span class={row.badges.sun ? "badge-cell" : "badge-cell badge-cell--off"}>
-            <BadgeIcon kind="sun" />
-          </span>
-        </td>
-        <td class="board__num">
-          <button
-            type="button"
-            class="btn btn--tiny"
-            onClick={() => this.setState({ confirming: row.username })}
-          >
-            peek
-          </button>
-        </td>
-      </tr>
-    );
-  }
-
   render() {
     const { loading, error, top, me, confirming, peeked, peeking, board } = this.state;
     const date = this.date();
@@ -161,7 +138,7 @@ export class ArchiveScreen extends Component<Props, State> {
           <input
             type="date"
             class="datepicker"
-            min={MIN_DATE}
+            min={MIN_GAME_DATE}
             max={today}
             value={date}
             aria-label="Pick a date"
@@ -175,14 +152,14 @@ export class ArchiveScreen extends Component<Props, State> {
         <div class="tabs">
           <button
             type="button"
-            class={board === "hares" ? "tabs__tab tabs__tab--active" : "tabs__tab"}
+            class={cx("tabs__tab", board === "hares" && "tabs__tab--active")}
             onClick={() => this.setBoard("hares")}
           >
             Hares
           </button>
           <button
             type="button"
-            class={board === "tortoises" ? "tabs__tab tabs__tab--active" : "tabs__tab"}
+            class={cx("tabs__tab", board === "tortoises" && "tabs__tab--active")}
             onClick={() => this.setBoard("tortoises")}
           >
             Tortoises
@@ -199,21 +176,12 @@ export class ArchiveScreen extends Component<Props, State> {
 
         {(top.length > 0 || me) && (
           <div class="scroll">
-            <table class="board">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Player</th>
-                  <th class="board__num">{board === "hares" ? "Hare" : "Total"}</th>
-                  <th class="board__badge">☀</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {top.map((row) => this.row(row, false))}
-                {me && this.row(me, true)}
-              </tbody>
-            </table>
+            <LeaderboardTable
+              board={board}
+              top={top}
+              me={me}
+              onPeek={(username) => this.setState({ confirming: username })}
+            />
           </div>
         )}
 

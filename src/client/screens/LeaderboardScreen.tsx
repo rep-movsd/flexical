@@ -1,6 +1,7 @@
 import { Component } from "preact";
 import { AppContext, type AppContextValue } from "../context";
 import type { AllTimeRow, AllTimeSort, Board } from "../../shared/types";
+import { cx } from "../cx";
 
 interface State {
   loading: boolean;
@@ -16,6 +17,8 @@ export class LeaderboardScreen extends Component<{}, State> {
 
   state: State = { loading: true, error: null, rows: [], sort: "points", board: "tortoises" };
   private alive = true;
+  /** Cancels an in-flight board load when a newer one starts or we unmount. */
+  private abort?: AbortController;
 
   componentDidMount(): void {
     this.load();
@@ -23,16 +26,25 @@ export class LeaderboardScreen extends Component<{}, State> {
 
   componentWillUnmount(): void {
     this.alive = false;
+    this.abort?.abort();
   }
 
   private load(board: Board = this.state.board): void {
     this.alive = true;
+    this.abort?.abort();
+    const abort = new AbortController();
+    this.abort = abort;
     this.setState({ loading: true, error: null, rows: [] });
     const { api } = this.context as AppContextValue;
     api
-      .getAllTime("points", board)
-      .then((rows) => this.alive && this.setState({ rows, loading: false }))
-      .catch(() => this.alive && this.setState({ loading: false, error: "Could not load the board." }));
+      .getAllTime("points", board, abort.signal)
+      .then((rows) => {
+        if (this.alive && !abort.signal.aborted) this.setState({ rows, loading: false });
+      })
+      .catch(() => {
+        if (abort.signal.aborted) return;
+        if (this.alive) this.setState({ loading: false, error: "Could not load the board." });
+      });
   }
 
   private setBoard = (board: Board): void => {
@@ -58,7 +70,7 @@ export class LeaderboardScreen extends Component<{}, State> {
       <th class="board__num">
         <button
           type="button"
-          class={active ? "sortbtn sortbtn--active" : "sortbtn"}
+          class={cx("sortbtn", active && "sortbtn--active")}
           onClick={() => this.setSort(key)}
         >
           {label}
@@ -84,14 +96,14 @@ export class LeaderboardScreen extends Component<{}, State> {
         <div class="tabs">
           <button
             type="button"
-            class={board === "hares" ? "tabs__tab tabs__tab--active" : "tabs__tab"}
+            class={cx("tabs__tab", board === "hares" && "tabs__tab--active")}
             onClick={() => this.setBoard("hares")}
           >
             Hares
           </button>
           <button
             type="button"
-            class={board === "tortoises" ? "tabs__tab tabs__tab--active" : "tabs__tab"}
+            class={cx("tabs__tab", board === "tortoises" && "tabs__tab--active")}
             onClick={() => this.setBoard("tortoises")}
           >
             Tortoises

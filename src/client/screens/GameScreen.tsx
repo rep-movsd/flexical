@@ -9,6 +9,7 @@ import { isBuildable, toLetterSet } from "../../shared/engine/letters";
 import type { BadgeKind, BadgeWords, GameView } from "../../shared/types";
 import type { FoundWord } from "../found";
 import { readHare, writeHare, type HareState } from "../hare";
+import { cx } from "../cx";
 import { Icon } from "../components/icons";
 import { Timer } from "../components/Timer";
 import { HareOverlay } from "../components/HareOverlay";
@@ -671,7 +672,7 @@ export class GameScreen extends Component<Props, State> {
               ))}
               <button
                 type="button"
-                class={start ? "mkey mkey--center mkey--start" : "mkey mkey--center"}
+                class={cx("mkey", "mkey--center", start && "mkey--start")}
                 disabled={disabled}
                 title={start ? "Start" : draft ? "Submit word" : "Shuffle letters"}
                 aria-label={start ? "Start" : draft ? "Submit word" : "Shuffle letters"}

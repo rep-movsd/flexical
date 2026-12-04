@@ -107,6 +107,11 @@ player's daily scores.
   `src/server`. Anything imported by both must stay environment-agnostic.
 - **Data access** goes through `src/server/db/repo.ts`; routes read like game
   logic.
+- **Async class components guard against late responses.** A component that
+  fetches sets `private alive = true`, flips it to `false` in
+  `componentWillUnmount`, and checks it before `setState`. Screens that re-load
+  (leaderboards, archive, opponents) also abort the previous fetch with an
+  `AbortController`, so a slow earlier response can't overwrite a newer one.
 - Keep the `game.md` spec and the code in sync — it's the source of truth for
   behaviour.
 

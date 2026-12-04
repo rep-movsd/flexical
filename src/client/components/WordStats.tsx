@@ -2,6 +2,7 @@ import { Component } from "preact";
 import { AppContext, type AppContextValue } from "../context";
 import type { AnswerCount, BadgeKind, Definition } from "../../shared/types";
 import { buzz } from "../haptics";
+import { cx } from "../cx";
 import { BadgeIcon } from "./BadgeIcons";
 import { Icon } from "./icons";
 import { Modal } from "./Modal";
@@ -130,7 +131,7 @@ export class WordStats extends Component<Props, State> {
               <button
                 type="button"
                 key={length}
-                class={active ? "found__lane found__lane--active" : "found__lane"}
+                class={cx("found__lane", active && "found__lane--active")}
                 aria-pressed={active}
                 title={`${have} of ${total ?? "?"} found — tap to show only ${length}-letter words`}
                 onClick={() => this.toggleFilter(length)}

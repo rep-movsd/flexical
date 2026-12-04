@@ -4,6 +4,7 @@ import { AppContext, type AppContextValue } from "../context";
 import { ApiRequestError } from "../api";
 import { resetDevice } from "../device";
 import { clearHareTimers } from "../hare";
+import { cx } from "../cx";
 import { passwordProblem } from "../../shared/password";
 
 interface State {
@@ -91,14 +92,14 @@ export class AuthScreen extends Component<{}, State> {
           <div class="tabs">
             <button
               type="button"
-              class={!isRegister ? "tabs__tab tabs__tab--active" : "tabs__tab"}
+              class={cx("tabs__tab", !isRegister && "tabs__tab--active")}
               onClick={() => this.switchMode("login")}
             >
               Sign in
             </button>
             <button
               type="button"
-              class={isRegister ? "tabs__tab tabs__tab--active" : "tabs__tab"}
+              class={cx("tabs__tab", isRegister && "tabs__tab--active")}
               onClick={() => this.switchMode("register")}
             >
               Register

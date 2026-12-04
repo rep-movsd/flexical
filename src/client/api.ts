@@ -30,7 +30,12 @@ export class ApiRequestError extends Error {
 export class Api {
   constructor(private readonly base = "") {}
 
-  private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  private async request<T>(
+    method: string,
+    path: string,
+    body?: unknown,
+    signal?: AbortSignal,
+  ): Promise<T> {
     const headers: Record<string, string> = {};
     if (body !== undefined) headers["Content-Type"] = "application/json";
 
@@ -39,6 +44,7 @@ export class Api {
       credentials: "same-origin",
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal,
     });
 
     const data = response.status === 204 ? null : await response.json().catch(() => null);
@@ -47,7 +53,7 @@ export class Api {
       const err = (data ?? {}) as ApiError;
       const fallback =
         response.status >= 500
-          ? `Server error (HTTP ${response.status}). If this is a fresh checkout, run: npm run db:migrate:local`
+          ? `Server error (HTTP ${response.status})`
           : `Request failed (HTTP ${response.status})`;
       throw new ApiRequestError(
         response.status,
@@ -98,10 +104,16 @@ export class Api {
     });
   }
 
-  getGameLeaderboard(id: string, board: Board = "tortoises"): Promise<GameLeaderboardResponse> {
+  getGameLeaderboard(
+    id: string,
+    board: Board = "tortoises",
+    signal?: AbortSignal,
+  ): Promise<GameLeaderboardResponse> {
     return this.request<GameLeaderboardResponse>(
       "GET",
       `/api/games/${encodeURIComponent(id)}/leaderboard?board=${board}`,
+      undefined,
+      signal,
     );
   }
 
@@ -119,18 +131,26 @@ export class Api {
     return this.request<RevealResult>("POST", `/api/games/${encodeURIComponent(id)}/reveal`);
   }
 
-  async getAllTime(sort: AllTimeSort = "points", board: Board = "tortoises"): Promise<AllTimeRow[]> {
+  async getAllTime(
+    sort: AllTimeSort = "points",
+    board: Board = "tortoises",
+    signal?: AbortSignal,
+  ): Promise<AllTimeRow[]> {
     const { rows } = await this.request<{ rows: AllTimeRow[] }>(
       "GET",
       `/api/leaderboard/alltime?sort=${sort}&board=${board}`,
+      undefined,
+      signal,
     );
     return rows;
   }
 
-  getOpponentScores(username: string): Promise<OpponentResponse> {
+  getOpponentScores(username: string, signal?: AbortSignal): Promise<OpponentResponse> {
     return this.request<OpponentResponse>(
       "GET",
       `/api/users/${encodeURIComponent(username)}/scores`,
+      undefined,
+      signal,
     );
   }
 

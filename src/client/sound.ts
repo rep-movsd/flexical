@@ -1,6 +1,8 @@
 // Tiny WebAudio blips — no asset files. The AudioContext is created lazily and
 // resumed from a user gesture so browser autoplay policies don't block it.
 
+import { getString, setString } from "./storage";
+
 const VOLUME_KEY = "flexical:volume";
 const OCTAVE_KEY = "flexical:octave";
 
@@ -14,23 +16,15 @@ let volume = readVolume();
 let octave = readOctave();
 
 function readVolume(): number {
-  try {
-    const raw = localStorage.getItem(VOLUME_KEY);
-    if (raw === null) return DEFAULT_VOLUME;
-    const value = Number(raw);
-    return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : DEFAULT_VOLUME;
-  } catch {
-    return DEFAULT_VOLUME;
-  }
+  const raw = getString(VOLUME_KEY);
+  if (raw === null) return DEFAULT_VOLUME;
+  const value = Number(raw);
+  return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : DEFAULT_VOLUME;
 }
 
 function readOctave(): Octave {
-  try {
-    const raw = localStorage.getItem(OCTAVE_KEY);
-    return raw === "low" || raw === "high" ? raw : "med";
-  } catch {
-    return "med";
-  }
+  const raw = getString(OCTAVE_KEY);
+  return raw === "low" || raw === "high" ? raw : "med";
 }
 
 /** Internal volume, 0–1 (0 = mute). Not the system volume. */
@@ -40,11 +34,7 @@ export function getVolume(): number {
 
 export function setVolume(value: number): void {
   volume = Math.max(0, Math.min(1, value));
-  try {
-    localStorage.setItem(VOLUME_KEY, String(volume));
-  } catch {
-    // ignore (private mode, quota, …)
-  }
+  setString(VOLUME_KEY, String(volume));
 }
 
 /** Pitch range for the notes. */
@@ -54,11 +44,7 @@ export function getOctave(): Octave {
 
 export function setOctave(value: Octave): void {
   octave = value;
-  try {
-    localStorage.setItem(OCTAVE_KEY, value);
-  } catch {
-    // ignore
-  }
+  setString(OCTAVE_KEY, value);
 }
 
 function audio(): AudioContext | null {

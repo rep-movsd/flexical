@@ -2,6 +2,7 @@ import { Component } from "preact";
 import { countWordsByLength } from "../../shared/engine";
 import type { AnswerCount } from "../../shared/types";
 import type { FoundWord } from "../found";
+import { cx } from "../cx";
 import { Icon } from "./icons";
 import { WordStats } from "./WordStats";
 import { MobileLeaderboardPanel } from "./MobileLeaderboardPanel";
@@ -43,7 +44,7 @@ export class MobileDrawer extends Component<Props, State> {
     const { open, onToggle, gameId } = this.props;
     const { panel } = this.state;
     return (
-      <div class={open ? "drawer drawer--open" : "drawer"}>
+      <div class={cx("drawer", open && "drawer--open")}>
         <div class="drawer__panel" aria-hidden={!open}>
           <div class="drawer__tabs" role="tablist">
             {this.tab("stats", "Game stats")}
@@ -80,7 +81,7 @@ export class MobileDrawer extends Component<Props, State> {
         type="button"
         role="tab"
         aria-selected={active}
-        class={active ? "drawer__tab drawer__tab--active" : "drawer__tab"}
+        class={cx("drawer__tab", active && "drawer__tab--active")}
         onClick={() => this.setState({ panel })}
       >
         {label}

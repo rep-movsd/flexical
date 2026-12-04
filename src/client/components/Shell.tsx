@@ -2,13 +2,12 @@ import { Component, type ComponentChildren } from "preact";
 import { route } from "preact-router";
 import { AppContext, type AppContextValue } from "../context";
 import { gameDateString } from "../time";
+import { MIN_GAME_DATE } from "../../shared/config";
+import { cx } from "../cx";
 import { Icon } from "./icons";
 import { Modal } from "./Modal";
 import { HelpContent } from "./HelpContent";
 import { OfflineNotice } from "./OfflineNotice";
-
-/** Earliest playable date (mirrors the server's MIN_GAME_DATE). */
-const MIN_DATE = "2026-01-01";
 
 interface State {
   helpOpen: boolean;
@@ -84,7 +83,7 @@ export class Shell extends Component<{ children?: ComponentChildren }, State> {
                 ref={this.setDateRef}
                 type="date"
                 class="mtopbar__dateinput"
-                min={MIN_DATE}
+                min={MIN_GAME_DATE}
                 max={today}
                 value={date}
                 aria-label="Game date"
@@ -119,7 +118,7 @@ export class Shell extends Component<{ children?: ComponentChildren }, State> {
           )}
         </header>
         <OfflineNotice />
-        <main class={game ? "content content--mgame" : "content"}>{this.props.children}</main>
+        <main class={cx("content", game && "content--mgame")}>{this.props.children}</main>
         {this.state.helpOpen && (
           <Modal title="How to play" onClose={() => this.setState({ helpOpen: false })}>
             <HelpContent />
