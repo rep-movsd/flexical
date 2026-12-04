@@ -4,6 +4,7 @@ import { getDictionary } from "../dictionary";
 import { ensureGame } from "../games";
 import { gameDate } from "../time";
 import { MIN_GAME_DATE, REVEAL_LOCKS } from "../config";
+import { rateLimit } from "../rate-limit";
 import {
   classifyWords,
   computeBadgeWords,
@@ -43,6 +44,13 @@ function playableDate(id: string, today: string): boolean {
 function parseBoard(value: string | undefined): Board {
   return value === "hares" ? "hares" : "tortoises";
 }
+
+// One action per second per player — the fastest a human can click. The client
+// already debounces saves to ~1s, so normal play never trips these. Separate
+// scopes so a save can't block a peek (and vice versa).
+const saveLimit = rateLimit({ scope: "games:save", limit: 1, windowMs: 1000 });
+const peekLimit = rateLimit({ scope: "games:peek", limit: 1, windowMs: 1000 });
+const revealLimit = rateLimit({ scope: "games:reveal", limit: 1, windowMs: 1000 });
 
 function gameView(game: GameRow) {
   return {
@@ -126,7 +134,7 @@ gameRoutes.get("/today", async (c) => {
  * found during the 3-minute window. The timer is client-side; the server just
  * records the boundary and scores it.
  */
-gameRoutes.post("/:id/words", async (c) => {
+gameRoutes.post("/:id/words", saveLimit, async (c) => {
   const db = c.env.DB;
   const user = c.get("user");
   const id = c.req.param("id");
@@ -266,7 +274,7 @@ gameRoutes.get("/:id/leaderboard", async (c) => {
  * does not lock anything. Asking for the words themselves records a permanent
  * lock for the requester (while REVEAL_LOCKS is enabled).
  */
-gameRoutes.post("/:id/peek/:username", async (c) => {
+gameRoutes.post("/:id/peek/:username", peekLimit, async (c) => {
   const db = c.env.DB;
   const game = await getGame(db, c.req.param("id"));
   if (!game) return c.json({ error: "not_found" }, 404);
@@ -302,7 +310,7 @@ gameRoutes.post("/:id/peek/:username", async (c) => {
  * — permanently lock the game for the requester. The client shows the words the
  * player missed.
  */
-gameRoutes.post("/:id/reveal", async (c) => {
+gameRoutes.post("/:id/reveal", revealLimit, async (c) => {
   const db = c.env.DB;
   const game = await getGame(db, c.req.param("id"));
   if (!game) return c.json({ error: "not_found" }, 404);

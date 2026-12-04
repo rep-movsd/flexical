@@ -363,3 +363,35 @@ export function getUserByUsername(
     .bind(username.toLowerCase())
     .first<{ id: string; username: string }>();
 }
+
+/**
+ * Fixed-window rate limit. Returns true when the caller is still under `limit`
+ * for the window starting at `windowStart`, recording the request. Reads first,
+ * so a flood of rejected requests causes no writes.
+ */
+export async function checkRateLimit(
+  db: D1Database,
+  key: string,
+  windowStart: number,
+  limit: number,
+): Promise<boolean> {
+  const row = await db
+    .prepare("SELECT window_start, count FROM rate_limits WHERE key = ?")
+    .bind(key)
+    .first<{ window_start: number; count: number }>();
+
+  if (row && row.window_start === windowStart) {
+    if (row.count >= limit) return false;
+    await db.prepare("UPDATE rate_limits SET count = count + 1 WHERE key = ?").bind(key).run();
+    return true;
+  }
+
+  await db
+    .prepare(
+      `INSERT INTO rate_limits (key, window_start, count) VALUES (?, ?, 1)
+       ON CONFLICT(key) DO UPDATE SET window_start = excluded.window_start, count = 1`,
+    )
+    .bind(key, windowStart)
+    .run();
+  return true;
+}
