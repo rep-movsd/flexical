@@ -1644,13 +1644,6 @@ button.found__word:active {
   color: #fff;
 }
 
-/* The submitted word is being checked. */
-.mkey--checking {
-  border-color: var(--accent);
-  color: var(--accent);
-  animation: draft-check 0.7s ease-in-out infinite;
-}
-
 /* Fire taps immediately: no double-tap-zoom wait and no tap highlight. */
 .mkey,
 .mgame__clear,
@@ -1759,22 +1752,6 @@ button.found__word:active {
 
 .mgame__draft--err {
   color: var(--danger);
-}
-
-/* The word is being checked against the server. */
-@keyframes draft-check {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.45;
-  }
-}
-
-.mgame__draft--checking {
-  color: var(--fg-muted);
-  animation: draft-check 0.7s ease-in-out infinite;
 }
 
 /* A flagged word flashes (invalid style) before it clears. */

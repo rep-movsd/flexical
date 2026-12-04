@@ -1,5 +1,6 @@
 import { Component } from "preact";
 import { AppContext, type AppContextValue } from "../context";
+import { loadDictionary } from "../dictionary";
 import { click, beep, alreadyFound, success, shuffleSound, paper } from "../sound";
 import { buzz } from "../haptics";
 import { hasRole, ROLES } from "../../shared/roles";
@@ -71,6 +72,7 @@ interface State {
   loading: boolean;
   error: string | null;
   game: GameView | null;
+  dict: Set<string> | null;
   /** Current display order of the letter keys (shufflable). */
   order: string[];
   found: FoundWord[];
@@ -78,8 +80,6 @@ interface State {
   view: FoundView;
   draft: string;
   message: Message | null;
-  /** True while a submitted word is being checked against the server. */
-  checking: boolean;
   /** Revealing another player's words locks the game permanently. */
   locked: boolean;
   badgeWords: BadgeWords;
@@ -106,12 +106,12 @@ const EMPTY: State = {
   loading: true,
   error: null,
   game: null,
+  dict: null,
   order: [],
   found: [],
   view: "words",
   draft: "",
   message: null,
-  checking: false,
   locked: false,
   badgeWords: EMPTY_BADGE_WORDS,
   hare: null,
@@ -149,6 +149,7 @@ export class GameScreen extends Component<Props, State> {
   state: State = { ...EMPTY };
 
   private alive = true;
+  private saveTimer?: ReturnType<typeof setTimeout>;
   private ticker?: ReturnType<typeof setInterval>;
   private flagTimer?: ReturnType<typeof setTimeout>;
   /** Focus the word input once the attempt starts (see componentDidUpdate). */
@@ -184,6 +185,7 @@ export class GameScreen extends Component<Props, State> {
     window.removeEventListener("keydown", this.onKeyDown);
     window.removeEventListener("visibilitychange", this.onHide);
     window.removeEventListener("pagehide", this.onHide);
+    if (this.saveTimer) clearTimeout(this.saveTimer);
     if (this.ticker) clearInterval(this.ticker);
     if (this.flagTimer) clearTimeout(this.flagTimer);
   }
@@ -204,7 +206,7 @@ export class GameScreen extends Component<Props, State> {
 
   /** Type anywhere: letters build the word without focusing the input. */
   private onKeyDown = (event: KeyboardEvent): void => {
-    if (this.state.locked || this.state.hareDone || this.state.checking) return;
+    if (this.state.locked || this.state.hareDone) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
 
     // Before today's attempt starts, any key begins the game.
@@ -285,7 +287,10 @@ export class GameScreen extends Component<Props, State> {
 
     const { api } = this.context as AppContextValue;
     try {
-      const response = await (date ? api.getGame(date) : api.getTodayGame());
+      const [response, dict] = await Promise.all([
+        date ? api.getGame(date) : api.getTodayGame(),
+        loadDictionary(),
+      ]);
       if (!this.alive) return;
 
       const game = response.game;
@@ -330,6 +335,7 @@ export class GameScreen extends Component<Props, State> {
         ...EMPTY,
         loading: false,
         game,
+        dict,
         order: [...game.letters],
         found,
         // New / anonymous players land on the help tab.
@@ -438,7 +444,7 @@ export class GameScreen extends Component<Props, State> {
   // --- Play ------------------------------------------------------------------
 
   private pick = (letter: string): void => {
-    if (this.state.locked || this.state.hareDone || this.state.checking) return;
+    if (this.state.locked || this.state.hareDone) return;
     if (!this.allowed().has(letter)) {
       beep();
       return;
@@ -453,8 +459,8 @@ export class GameScreen extends Component<Props, State> {
 
   /** Remove the last letter (the ⌫ button). */
   private backspace = (): void => {
-    const { draft, locked, hareDone, checking } = this.state;
-    if (locked || hareDone || checking || !draft) return;
+    const { draft, locked, hareDone } = this.state;
+    if (locked || hareDone || !draft) return;
     const next = draft.slice(0, -1);
     click(next.length);
     buzz();
@@ -463,8 +469,8 @@ export class GameScreen extends Component<Props, State> {
 
   /** Clear the whole draft (the × button). */
   private clearDraft = (): void => {
-    const { draft, locked, hareDone, checking } = this.state;
-    if (locked || hareDone || checking || !draft) return;
+    const { draft, locked, hareDone } = this.state;
+    if (locked || hareDone || !draft) return;
     buzz();
     this.setState({ draft: "", message: null });
   };
@@ -489,9 +495,9 @@ export class GameScreen extends Component<Props, State> {
     }, 450);
   };
 
-  private tryWord = async (): Promise<void> => {
-    const { draft, game, found, locked, hareDone, checking } = this.state;
-    if (!game || locked || hareDone || checking) return;
+  private tryWord = (): void => {
+    const { draft, game, dict, found, locked, hareDone } = this.state;
+    if (!game || !dict || locked || hareDone) return;
     const word = draft.trim().toLowerCase();
     if (!word) return;
 
@@ -501,7 +507,6 @@ export class GameScreen extends Component<Props, State> {
       this.setState({ message: { text, word: shown, tone, unknown }, draft: "" });
     };
 
-    // The obvious checks are local and instant…
     if (word.length < MIN_WORD_LENGTH) return fail(`${shown} is too short`, "err");
     if (found.some((entry) => entry.word === word)) {
       alreadyFound();
@@ -514,71 +519,42 @@ export class GameScreen extends Component<Props, State> {
     if (!isBuildable(word, toLetterSet(game.letters))) {
       return fail(`${shown} uses letters that aren't allowed`, "err");
     }
+    if (!dict.has(word)) return fail(`${shown} is not in the dictionary`, "err", true);
 
-    // …but the dictionary lives only on the server now, so membership is checked
-    // there. This call also persists the word (and the timed boundary).
-    const words = [...found.map((entry) => entry.word), word];
+    const points = pointsForLength(word.length, game.k);
+    const nextFound = [...found, { word, points, marks: [] }];
+    // While the timed window runs, every word extends the hare boundary.
     const prevHare = this.state.hare;
     const hare =
       prevHare && !prevHare.done && prevHare.startedAt !== 0
-        ? { ...prevHare, hareCount: words.length }
+        ? { ...prevHare, hareCount: nextFound.length }
         : prevHare;
+    if (hare && hare !== prevHare) writeHare(game.id, hare);
 
-    this.setState({ checking: true });
-    const { api } = this.context as AppContextValue;
-    try {
-      const result = await api.saveWords(game.id, words, hare ? hare.hareCount : undefined);
-      if (!this.alive) return;
+    success(word.length);
+    this.setState({
+      found: nextFound,
+      draft: "",
+      message: { text: `${shown}  +${points}`, word: shown, tone: "ok", points },
+      // Leave the help tab once the first word is found.
+      view: this.state.view === "help" ? "words" : this.state.view,
+      hare,
+    });
+    this.scheduleSave();
+  };
 
-      const rejected = result.rejected.find((entry) => entry.word === word);
-      if (rejected) {
-        const text =
-          rejected.reason === "unknown"
-            ? `${shown} is not in the dictionary`
-            : `${shown} isn't a valid word`;
-        beep();
-        this.setState({
-          checking: false,
-          draft: "",
-          message: { text, word: shown, tone: "err", unknown: rejected.reason === "unknown" },
-        });
-        return;
-      }
-
-      const points = pointsForLength(word.length, game.k);
-      const badgeWords = result.badgeWords ?? EMPTY_BADGE_WORDS;
-      if (hare && hare !== prevHare) writeHare(game.id, hare);
-
-      success(word.length);
-      this.setState({
-        checking: false,
-        found: [
-          ...found,
-          { word, points, marks: marksFor(word, badgeWords, game.shortestSeedLength) },
-        ],
-        badgeWords,
-        draft: "",
-        message: { text: `${shown}  +${points}`, word: shown, tone: "ok", points },
-        // Leave the help tab once the first word is found.
-        view: this.state.view === "help" ? "words" : this.state.view,
-        hare,
-      });
-    } catch {
-      if (!this.alive) return;
-      this.setState({
-        checking: false,
-        draft: "",
-        message: {
-          text: "Couldn't check that word — check your connection.",
-          word: shown,
-          tone: "err",
-        },
-      });
-    }
+  /** Debounce saves so a burst of words is one write, not many. */
+  private scheduleSave = (): void => {
+    if (this.saveTimer) clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => void this.flush(), 1000);
   };
 
   /** Persist the player's word set (anonymous: validate + badge marks only). */
   private async flush(): Promise<void> {
+    if (this.saveTimer) {
+      clearTimeout(this.saveTimer);
+      this.saveTimer = undefined;
+    }
     const { game, found, hare } = this.state;
     if (!game || found.length === 0) return; // never create an empty run
 
@@ -693,10 +669,9 @@ export class GameScreen extends Component<Props, State> {
       hareDone,
       drawerOpen,
       flagging,
-      checking,
     } = this.state;
     const start = this.needsStart();
-    const disabled = locked || hareDone || checking;
+    const disabled = locked || hareDone;
     // The word row shows the draft while typing, else the last result, colored.
     const rowWord = draft || message?.word || "";
     const rowTone = draft ? "" : (message?.tone ?? "");
@@ -750,22 +725,14 @@ export class GameScreen extends Component<Props, State> {
               ))}
               <button
                 type="button"
-                class={
-                  start
-                    ? "mkey mkey--center mkey--start"
-                    : checking
-                      ? "mkey mkey--center mkey--checking"
-                      : "mkey mkey--center"
-                }
+                class={start ? "mkey mkey--center mkey--start" : "mkey mkey--center"}
                 disabled={disabled}
-                title={start ? "Start" : checking ? "Checking…" : draft ? "Submit word" : "Shuffle letters"}
-                aria-label={
-                  start ? "Start" : checking ? "Checking…" : draft ? "Submit word" : "Shuffle letters"
-                }
+                title={start ? "Start" : draft ? "Submit word" : "Shuffle letters"}
+                aria-label={start ? "Start" : draft ? "Submit word" : "Shuffle letters"}
                 onPointerDown={(event) => {
                   if (event.button !== 0) return;
                   if (start) this.beginGame();
-                  else if (draft) void this.tryWord();
+                  else if (draft) this.tryWord();
                   else this.shuffle();
                 }}
               >
@@ -812,7 +779,6 @@ export class GameScreen extends Component<Props, State> {
                 class={
                   "mgame__draft" +
                   (rowTone ? ` mgame__draft--${rowTone}` : "") +
-                  (checking ? " mgame__draft--checking" : "") +
                   (flagging ? " mgame__draft--flagging" : "")
                 }
               >

@@ -22,7 +22,7 @@ Browser (Preact SPA, class components)
   ▼
 Cloudflare Worker (Hono)  ──  D1 (SQLite): users, sessions, games, plays, reveals
   │                         └─ words.txt inlined for authoritative word checks
-  └─ serves the built SPA as static assets (never the dictionary)
+  └─ serves the built SPA + public/words.txt as static assets
 ```
 
 One deployable unit: Vite builds the SPA and the Worker; the Worker serves both.
@@ -47,14 +47,14 @@ that game for you.
    game exists (`ensureGame`), which picks the seed, computes allowed letters and
    precomputes per-length answer counts. It returns `{ game, me }`; `me` carries
    the player's run, badges, and lock state.
-2. **Validation** — the client does the cheap local checks instantly (length,
-   allowed letters, duplicates). Dictionary membership lives **only on the
-   server**, so each otherwise-valid word is sent to `POST /api/games/:id/words`,
-   which validates it (and persists it) and returns the result.
-3. **Auto-save** — that same call unions the word with the stored run, rescores,
-   and returns badge marks. For anonymous players it still validates/returns marks
-   but stores nothing. A game stays open; it locks only if you peek at another
-   player or reveal the answers (while `REVEAL_LOCKS` is on).
+2. **Local validation** — the client fetches `/words.txt` once, builds a `Set`,
+   and checks each typed word instantly (length, allowed letters, dictionary).
+   This is UX only.
+3. **Auto-save** — as words are found, the client (debounced) posts its full word
+   set to `POST /api/games/:id/words`. The Worker re-validates, unions it with the
+   stored run, rescores, and returns badge marks. For anonymous players it still
+   validates/returns marks but stores nothing. A game stays open; the only lock
+   is if you've peeked at another player (once `REVEAL_LOCKS` is on).
 4. **Peek** — `POST /api/games/:id/peek/:username` returns that player's words.
    While `REVEAL_LOCKS` is off (current default) it records no lock; when on, it
    writes a `reveals` row and locks the game for the requester.
@@ -66,9 +66,8 @@ player's daily scores.
 
 ## Key invariants & gotchas
 
-- **Server is authoritative.** The dictionary and scoring live on the server;
-  the client's local checks are for feedback only. Never trust the client for
-  scoring or validation.
+- **Server is authoritative.** The client's local dictionary/score are for
+  feedback only. Never trust the client for scoring or validation.
 - **Letters are reusable.** `isBuildable` is a *subset check*, not letter
   counting.
 - **Local-timezone days.** The client sends `X-TZ-Offset`; the server derives the
@@ -97,8 +96,7 @@ player's daily scores.
   `games.answer_counts_json`; backfilled lazily for older games. They power the
   `found / total` display.
 - **Dictionary is 4+ letters, lowercase, purely alphabetical.** It's inlined into
-  the Worker (`import ... '?raw'`) and deliberately **not** served to the client —
-  the browser only learns membership by asking the server.
+  the Worker (`import ... '?raw'`) and also served at `/words.txt`.
 
 ## Conventions
 
