@@ -7,7 +7,7 @@ import { hasRole, ROLES } from "../../shared/roles";
 import { MIN_WORD_LENGTH, pointsForLength } from "../../shared/engine/scoring";
 import { isBuildable, toLetterSet } from "../../shared/engine/letters";
 import type { BadgeKind, BadgeWords, GameView } from "../../shared/types";
-import type { FoundWord, FoundView } from "../components/FoundWords";
+import type { FoundWord } from "../found";
 import { Icon } from "../components/icons";
 import { Timer } from "../components/Timer";
 import { HareOverlay } from "../components/HareOverlay";
@@ -29,10 +29,8 @@ interface HareState {
 /** ok = accepted, warn = already found, err = invalid. */
 type MsgTone = "ok" | "warn" | "err";
 
-/** A submission result: a colored word on mobile, a flash sentence on desktop. */
+/** A submission result, shown as a colored word in the word row. */
 interface Message {
-  /** Sentence for the desktop flash. */
-  text: string;
   /** The submitted word (uppercase); empty for non-word messages. */
   word: string;
   tone: MsgTone;
@@ -76,8 +74,6 @@ interface State {
   /** Current display order of the letter keys (shufflable). */
   order: string[];
   found: FoundWord[];
-  /** Which found-words body is shown. */
-  view: FoundView;
   draft: string;
   message: Message | null;
   /** Revealing another player's words locks the game permanently. */
@@ -109,7 +105,6 @@ const EMPTY: State = {
   dict: null,
   order: [],
   found: [],
-  view: "words",
   draft: "",
   message: null,
   locked: false,
@@ -152,8 +147,6 @@ export class GameScreen extends Component<Props, State> {
   private saveTimer?: ReturnType<typeof setTimeout>;
   private ticker?: ReturnType<typeof setInterval>;
   private flagTimer?: ReturnType<typeof setTimeout>;
-  /** Focus the word input once the attempt starts (see componentDidUpdate). */
-  private focusAfterStart = false;
 
   componentDidMount(): void {
     window.addEventListener("keydown", this.onKeyDown);
@@ -165,19 +158,6 @@ export class GameScreen extends Component<Props, State> {
 
   componentWillReceiveProps(next: Props): void {
     if (next.date !== this.props.date) this.load(next.date);
-  }
-
-  componentDidUpdate(): void {
-    // After the attempt starts, put the caret in the word input so typing works
-    // immediately without clicking. Skipped on touch devices so the on-screen
-    // keyboard doesn't cover the tiles.
-    if (this.focusAfterStart) {
-      const el = document.querySelector<HTMLInputElement>(".entry__input");
-      if (el && !el.disabled) {
-        if (navigator.maxTouchPoints === 0) el.focus();
-        this.focusAfterStart = false;
-      }
-    }
   }
 
   componentWillUnmount(): void {
@@ -338,8 +318,6 @@ export class GameScreen extends Component<Props, State> {
         dict,
         order: [...game.letters],
         found,
-        // New / anonymous players land on the help tab.
-        view: !me || me.gamesPlayed === 0 ? "help" : "words",
         locked: me?.locked ?? false,
         badgeWords,
         hare,
@@ -384,7 +362,6 @@ export class GameScreen extends Component<Props, State> {
 
   /** "Start" button / first key: reveal the letters and begin the timer. */
   private beginGame = (): void => {
-    this.focusAfterStart = true;
     this.ensureTimerStarted();
   };
 
@@ -436,7 +413,7 @@ export class GameScreen extends Component<Props, State> {
       this.setState({
         cheating: false,
         cheatConfirming: false,
-        message: { text: "Could not reveal the answers.", word: "", tone: "err" },
+        message: { word: "", tone: "err" },
       });
     }
   };
@@ -502,24 +479,24 @@ export class GameScreen extends Component<Props, State> {
     if (!word) return;
 
     const shown = word.toUpperCase();
-    const fail = (text: string, tone: "warn" | "err", unknown = false): void => {
+    const fail = (tone: "warn" | "err", unknown = false): void => {
       beep();
-      this.setState({ message: { text, word: shown, tone, unknown }, draft: "" });
+      this.setState({ message: { word: shown, tone, unknown }, draft: "" });
     };
 
-    if (word.length < MIN_WORD_LENGTH) return fail(`${shown} is too short`, "err");
+    if (word.length < MIN_WORD_LENGTH) return fail("err");
     if (found.some((entry) => entry.word === word)) {
       alreadyFound();
       this.setState({
-        message: { text: `${shown} has already been found`, word: shown, tone: "warn" },
+        message: { word: shown, tone: "warn" },
         draft: "",
       });
       return;
     }
     if (!isBuildable(word, toLetterSet(game.letters))) {
-      return fail(`${shown} uses letters that aren't allowed`, "err");
+      return fail("err");
     }
-    if (!dict.has(word)) return fail(`${shown} is not in the dictionary`, "err", true);
+    if (!dict.has(word)) return fail("err", true);
 
     const points = pointsForLength(word.length, game.k);
     const nextFound = [...found, { word, points, marks: [] }];
@@ -535,9 +512,7 @@ export class GameScreen extends Component<Props, State> {
     this.setState({
       found: nextFound,
       draft: "",
-      message: { text: `${shown}  +${points}`, word: shown, tone: "ok", points },
-      // Leave the help tab once the first word is found.
-      view: this.state.view === "help" ? "words" : this.state.view,
+      message: { word: shown, tone: "ok", points },
       hare,
     });
     this.scheduleSave();
@@ -599,28 +574,7 @@ export class GameScreen extends Component<Props, State> {
     return Math.max(0, HARE_MS - (now - hare.startedAt));
   }
 
-  render() {
-    const { loading, error, game } = this.state;
-
-    if (loading) {
-      return (
-        <div class="mgame">
-          <p class="muted">Loading…</p>
-        </div>
-      );
-    }
-    if (error || !game) {
-      return (
-        <div class="mgame">
-          <p class="error">{error ?? "Game unavailable."}</p>
-        </div>
-      );
-    }
-
-    return this.renderMobile(game);
-  }
-
-  /** The reveal-answers dialog and the "time's up" modal (shared by layouts). */
+  /** The reveal-answers dialog and the "time's up" modal. */
   private renderOverlays() {
     const { hareDone, cheatConfirming, cheating } = this.state;
     return (
@@ -655,10 +609,26 @@ export class GameScreen extends Component<Props, State> {
   }
 
   /**
-   * Phone layout: a focused board — status row, a wheel of letter circles with a
-   * start/submit centre, the word being built, and a bottom drawer.
+   * A focused board — status row, a wheel of letter circles with a start/submit
+   * centre, the word being built, and a bottom drawer.
    */
-  private renderMobile(game: GameView) {
+  render() {
+    const { loading, error, game } = this.state;
+    if (loading) {
+      return (
+        <div class="mgame">
+          <p class="muted">Loading…</p>
+        </div>
+      );
+    }
+    if (error || !game) {
+      return (
+        <div class="mgame">
+          <p class="error">{error ?? "Game unavailable."}</p>
+        </div>
+      );
+    }
+
     const {
       locked,
       draft,

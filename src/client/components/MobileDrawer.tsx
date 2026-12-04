@@ -1,7 +1,7 @@
 import { Component } from "preact";
 import { countWordsByLength } from "../../shared/engine";
 import type { AnswerCount } from "../../shared/types";
-import type { FoundWord } from "./FoundWords";
+import type { FoundWord } from "../found";
 import { Icon } from "./icons";
 import { WordStats } from "./WordStats";
 import { MobileLeaderboardPanel } from "./MobileLeaderboardPanel";

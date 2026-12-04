@@ -1,6 +1,6 @@
 /* Flexical — single hand-written stylesheet.
-   Mobile-first; the desktop board is a single centered column at 75% width that
-   goes full width on smaller screens. */
+   Mobile-first: the whole app is one centered phone-width column at every
+   viewport size. Only designated inner panes scroll — never the page. */
 /* Self-hosted Roboto (latin) — a clean, readable sans. */
 @font-face {
   font-family: "Roboto";
@@ -146,67 +146,9 @@ h3 {
   flex-direction: column;
 }
 
-/* The game board spans the full screen width. */
-.content--wide {
-  max-width: none;
-}
-
-.topbar {
-  flex: 0 0 auto;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 10px 16px;
-  background: rgba(18, 18, 28, 0.85);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border);
-}
-
-.brand {
-  font-weight: 800;
-  font-size: 1.15rem;
-  letter-spacing: 0.02em;
-  color: var(--fg);
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.topbar__links {
-  display: flex;
-  gap: 6px;
-  margin-left: auto;
-  flex: 0 0 auto;
-}
-
-/* Nav items are icon buttons, right-aligned in the bar. */
-.navicon {
-  display: inline-grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-sm);
-  color: var(--fg-muted);
-}
-
-.navicon svg {
-  display: block;
-}
-
 /* Inline Font Awesome glyphs render as blocks and inherit the text color. */
 .icon {
   display: block;
-}
-
-.navicon--active {
-  color: var(--accent);
-  background: var(--bg-elev-2);
-}
-
-.navicon--account {
-  margin-left: 6px;
 }
 
 /* ---------- Panels & pages ---------- */
@@ -247,62 +189,7 @@ h3 {
   font-size: 1.5rem;
 }
 
-.badge {
-  display: inline-grid;
-  place-items: center;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 7px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: white;
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-
-.notice {
-  margin: 16px 0;
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
-  background: rgba(124, 92, 255, 0.14);
-  color: #cfc4ff;
-}
-
 /* ---------- Game layout: one centered column ---------- */
-
-.board-frame {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  width: 100%;
-  justify-content: center;
-  align-items: stretch;
-}
-
-/* The board itself: a centered pane, 75% wide on desktop (full width below).
-   Rows: the word box (auto) then the found words panel (fills the rest). */
-.pane--mid {
-  box-sizing: border-box;
-  flex: 0 0 75%;
-  min-width: 0;
-  min-height: 0;
-  display: grid;
-  grid-template-rows: auto 1fr;
-  gap: 16px;
-}
-
-.game__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.game__controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
 
 .timer {
   font-variant-numeric: tabular-nums;
@@ -313,13 +200,6 @@ h3 {
 
 .timer--done {
   color: var(--danger);
-}
-
-/* Blurred behind the hare overlay so the letters aren't visible early. */
-.board-frame--blurred {
-  filter: blur(12px);
-  pointer-events: none;
-  user-select: none;
 }
 
 .ready-overlay {
@@ -360,97 +240,6 @@ h3 {
 
 .ready-card .btn {
   width: 100%;
-}
-
-/* The allowed letters, as pressable keys. */
-.keys {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 20px 0;
-}
-
-.key {
-  flex: 0 0 auto;
-  width: 46px;
-  height: 46px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: linear-gradient(180deg, var(--bg-elev-2), #1d1d33);
-  color: var(--fg);
-  font-size: 1.25rem;
-  font-weight: 800;
-  cursor: pointer;
-  transition: transform 0.05s ease, background 0.15s ease;
-}
-
-.key:active {
-  transform: scale(0.92);
-  background: var(--accent);
-}
-
-.key:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.entry {
-  display: flex;
-  gap: 8px;
-}
-
-.entry__field {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  display: flex;
-}
-
-.entry__input {
-  flex: 1;
-  min-width: 0;
-  width: 100%;
-  padding: 12px 42px 12px 14px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--fg);
-  font-size: 1.1rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.entry__input:focus {
-  outline: none;
-  border-color: var(--accent);
-}
-
-/* Clear (×) button inside the input, for tapping on touch devices. */
-.entry__clear {
-  position: absolute;
-  top: 50%;
-  right: 8px;
-  transform: translateY(-50%);
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: var(--bg-elev-2);
-  color: var(--fg-muted);
-  cursor: pointer;
-}
-
-.entry__clear:hover {
-  color: var(--fg);
-}
-
-.actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 16px;
 }
 
 /* ---------- Buttons ---------- */
@@ -498,29 +287,7 @@ h3 {
   text-align: center;
 }
 
-/* The "Start" button shown before today's timed attempt begins. */
-.start-btn {
-  margin-top: 12px;
-  animation: start-flash 1.05s ease-in-out infinite;
-}
-
-@keyframes start-flash {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.45;
-  }
-}
-
 /* ---------- Flash / result ---------- */
-
-.flash-slot {
-  /* Reserved for the (possibly two-line) message so the panel never resizes. */
-  min-height: 3.75rem;
-  margin-top: 16px;
-}
 
 .flash {
   margin: 0;
@@ -564,43 +331,6 @@ h3 {
 
 /* ---------- Found words panel ---------- */
 
-.found {
-  margin-top: 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.found__head {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.found__stats {
-  margin: 0;
-  font-size: 0.95rem;
-}
-
-.found__points {
-  font-size: 1.15rem;
-  font-weight: 800;
-}
-
-.found__actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 0 0 auto;
-}
-
-.found__views {
-  display: inline-flex;
-  gap: 4px;
-}
-
 .iconbtn {
   display: inline-grid;
   place-items: center;
@@ -615,29 +345,10 @@ h3 {
   cursor: pointer;
 }
 
-.iconbtn--active {
-  border-color: var(--accent);
-  color: var(--fg);
-}
-
 /* Reveal-answers (cheat) button. */
 .iconbtn--cheat {
   border-color: var(--accent);
   color: var(--accent);
-}
-
-/* View A: every word found, newest last, as wrapping chips. */
-.found__log {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  margin: 10px 0 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  gap: 8px;
-  font-size: 1.6rem;
-  line-height: 1.4;
 }
 
 /* One found word, as a chip. */
@@ -814,18 +525,6 @@ button.found__word:active {
   font-size: 0.85em;
 }
 
-/* (The settings tab now renders the shared SoundSettings sliders.) */
-
-.found__lanes {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  align-content: start;
-  display: grid;
-  gap: 6px;
-  margin-top: 10px;
-}
-
 .found__lane {
   display: flex;
   align-items: center;
@@ -889,15 +588,6 @@ button.found__word:active {
   font-size: 0.8rem;
 }
 
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 0;
-  margin: 0 0 12px;
-  list-style: none;
-}
-
 .chip {
   display: inline-flex;
   align-items: baseline;
@@ -911,11 +601,6 @@ button.found__word:active {
 
 .chip .badge-icon {
   font-size: 0.8rem;
-}
-
-.chip__pts {
-  color: var(--accent-2);
-  font-size: 0.72rem;
 }
 
 /* ---------- Forms ---------- */
@@ -1005,81 +690,7 @@ button.found__word:active {
   margin-right: 4px;
 }
 
-.confirm {
-  background: rgba(124, 92, 255, 0.1);
-  font-size: 0.85rem;
-}
-
-.confirm .btn {
-  margin-left: 8px;
-}
-
-.revealed {
-  color: var(--accent-2);
-  font-size: 0.85rem;
-  letter-spacing: 0.03em;
-}
-
 /* ---------- Archive ---------- */
-
-.archive {
-  list-style: none;
-  margin: 16px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-
-.archive__row {
-  display: flex;
-  align-items: stretch;
-  gap: 8px;
-  background: var(--bg-elev);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-}
-
-.archive__main {
-  flex: 1;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 14px 16px;
-  color: var(--fg);
-}
-
-.archive__board {
-  display: grid;
-  place-items: center;
-  padding: 0 16px;
-  border-left: 1px solid var(--border);
-  color: var(--fg-muted);
-  font-size: 0.85rem;
-}
-
-.archive__score {
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-}
-
-.tag {
-  margin-left: 8px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.tag--today {
-  background: var(--accent);
-  color: white;
-}
-
-.tag--locked {
-  background: var(--bg-elev-2);
-  color: var(--fg-muted);
-}
 
 /* ---------- Profile ---------- */
 
@@ -1242,65 +853,11 @@ button.found__word:active {
   margin: 10px 0 0;
 }
 
-/* ---------- Responsive: stack the panes on small screens ---------- */
-
-@media (max-width: 1023px) {
-  .pane--mid {
-    flex: 1 1 auto;
-  }
-}
-
 /* ---------- Compact phone layout: one tight vertical column ---------- */
 
-/* On phones the desktop panes are flattened so their panels become
-   direct rows of a single column: word box → found words panel. */
 @media (max-width: 640px) {
-  .topbar {
-    gap: 10px;
-    padding: 8px 12px;
-  }
-
-  .brand {
-    font-size: 1.05rem;
-  }
-
-  .topbar__links {
-    gap: 2px;
-  }
-
-  .navicon {
-    width: 32px;
-    height: 32px;
-  }
-
-  .navicon--account {
-    margin-left: 2px;
-  }
-
   .content {
     padding: 10px;
-  }
-
-  .board-frame {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-  }
-
-  /* Flatten the panes: their children stack directly in .board-frame. */
-  .pane--mid {
-    display: contents;
-  }
-
-  .letter-box {
-    order: 1;
-    flex: 0 0 auto;
-  }
-
-  .found {
-    order: 3;
-    flex: 1 1 auto;
-    min-height: 0;
   }
 
   .panel {
@@ -1313,44 +870,8 @@ button.found__word:active {
     font-size: 1.15rem;
   }
 
-  .game__head {
-    gap: 10px;
-  }
-
   .panel__title {
     font-size: 0.95rem;
-  }
-
-  .keys {
-    flex-wrap: nowrap;
-    gap: 5px;
-    margin: 8px 0;
-  }
-
-  /* Let the tiles share one row: 10 (the max distinct letters) always fit. */
-  .key {
-    flex: 1 1 0;
-    width: auto;
-    min-width: 0;
-    max-width: 34px;
-    height: 36px;
-    padding: 0;
-    font-size: 0.95rem;
-  }
-
-  .entry__input {
-    padding: 10px 40px 10px 12px;
-    font-size: 1rem;
-  }
-
-  /* Collapse the message slot when empty so the word box wastes no space. */
-  .flash-slot {
-    min-height: 0;
-    margin-top: 6px;
-  }
-
-  .flash-slot:empty {
-    margin-top: 0;
   }
 
   .found__lane {
@@ -1533,11 +1054,6 @@ button.found__word:active {
   padding: 10px 14px;
   border-bottom: 1px solid var(--border);
   background: rgba(18, 18, 28, 0.9);
-}
-
-.mtopbar__title {
-  font-size: 1.1rem;
-  font-weight: 700;
 }
 
 /* The date doubles as a button that opens the native date picker. */
