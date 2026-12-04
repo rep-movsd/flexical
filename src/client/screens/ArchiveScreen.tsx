@@ -93,7 +93,7 @@ export class ArchiveScreen extends Component<Props, State> {
     this.setState({ peeking: true, confirming: null });
     const { api } = this.context as AppContextValue;
     try {
-      const result = await api.peek(this.date(), username);
+      const result = await api.peek(this.date(), username, true);
       if (!this.alive) return;
       this.setState({
         peeking: false,

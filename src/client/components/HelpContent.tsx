@@ -8,8 +8,8 @@ export function HelpContent() {
         <h3 class="help__title">Game rules</h3>
         <ul>
           <li>
-            Words must be <strong>4+ letters</strong> and use <strong>only the letters shown</strong>
-            . You can reuse a letter as often as you like.
+            Words must be <strong>4+ letters</strong> and use <strong>only the letters shown</strong>.
+            You can reuse a letter as often as you like.
           </li>
           <li>
             Longer words score exponentially more. The dictionary is custom, so{" "}
@@ -26,13 +26,27 @@ export function HelpContent() {
             <BadgeIcon kind="star" /> a non-seed word at least as long as the seed.
           </li>
           <li>
-            <strong>Every game</strong> — today's, or an older day you haven't played yet — gives
-            you <strong>one 3-minute timed attempt</strong>. Your <strong>hare</strong> score is the
-            points you've built when the clock runs out.
+            Find <strong>every</strong> word for the day to earn a 👑 <strong>crown</strong> on the
+            leaderboard — on <strong>Hares</strong> if you did it inside your timed attempt, otherwise
+            on <strong>Tortoises</strong>.
+          </li>
+        </ul>
+      </section>
+
+      <section class="help__section">
+        <h3 class="help__title">Hare &amp; tortoise</h3>
+        <ul>
+          <li>
+            <strong>Every game</strong> — today's, or an older day you haven't played yet — gives you{" "}
+            <strong>one 3-minute timed attempt</strong>. The letters stay hidden until you start, and
+            the clock begins with your first letter.
           </li>
           <li>
-            After the timer — and on any day you've already started — keep playing the same game for
-            your <strong>tortoise</strong> total. It has no time limit.
+            Your <strong>hare</strong> score is the points you've built when the 3 minutes run out.
+          </li>
+          <li>
+            After the timer — and on any day you've already started — keep playing the same game with{" "}
+            <strong>no time limit</strong> for your <strong>tortoise</strong> total.
           </li>
           <li>A new game arrives every day at midnight IST.</li>
         </ul>
@@ -43,16 +57,16 @@ export function HelpContent() {
         <ul>
           <li>
             The letters stay hidden as <strong>*</strong> until you start — tap the middle button or
-            press any key; the timer begins then. It runs top-left, your points sit top-right, and
-            your progress (<strong>M/N</strong> words) is at the bottom.
+            press any key. The <strong>timer</strong> runs top-left, your <strong>points</strong> sit
+            top-right, and your <strong>progress (M/N words)</strong> is at the bottom.
           </li>
           <li>
             The middle button <strong>starts</strong> the game, <strong>submits</strong> the word
             you've built, or <strong>shuffles</strong> the letters when the box is empty.
           </li>
           <li>
-            <strong>⌫</strong> deletes a letter; <strong>×</strong> clears the box. <kbd>Space</kbd>{" "}
-            shuffles the letters.
+            Type on the keyboard or tap the letters. <strong>⌫</strong> deletes a letter;{" "}
+            <strong>×</strong> clears the box; <kbd>Space</kbd> shuffles.
           </li>
           <li>
             The top bar shows the <strong>day</strong> — tap it to play an older day — plus a help
@@ -105,8 +119,7 @@ export function HelpContent() {
             you.
           </li>
           <li>
-            Find <strong>every</strong> word for the day to earn a 👑 <strong>crown</strong> — on
-            Hares if you did it inside your timed attempt, otherwise on Tortoises.
+            A 👑 <strong>crown</strong> marks a player who found every word that day.
           </li>
         </ul>
       </section>
@@ -116,6 +129,21 @@ export function HelpContent() {
         <p class="muted">Bottom panel → Opponents</p>
         <ul>
           <li>Look up any player to see every daily score they've recorded.</li>
+          <li>Tap a date to open that day's board.</li>
+        </ul>
+      </section>
+
+      <section class="help__section">
+        <h3 class="help__title">Sound &amp; haptics</h3>
+        <ul>
+          <li>
+            Each letter plays a note, with different sounds for a scored word, a rejected word, a
+            word you've already found, and shuffling.
+          </li>
+          <li>
+            Set the <strong>volume</strong> (0 = mute) and <strong>octave</strong> in your{" "}
+            <a href="/profile">Profile</a>. On a phone the letters also give a small buzz.
+          </li>
         </ul>
       </section>
 
@@ -127,6 +155,7 @@ export function HelpContent() {
             game for you. A locked game shows <strong>“Revealed”</strong> where the timer was and
             can't be played again — so only reveal or peek when you're done.
           </li>
+          <li>A game you revealed keeps showing the words you missed in Game stats.</li>
         </ul>
       </section>
 
@@ -137,6 +166,10 @@ export function HelpContent() {
             An account is just a <strong>username and password</strong> — <strong>no email</strong>,
             and <strong>no password recovery</strong>. You can play without one.
           </li>
+          <li>
+            Signing in keeps your stats and puts you on the leaderboard. Open your{" "}
+            <a href="/profile">Profile</a> to sign out.
+          </li>
         </ul>
       </section>
 
@@ -144,7 +177,8 @@ export function HelpContent() {
         <h3 class="help__title">Feedback</h3>
         <ul>
           <li>
-            Send <strong>anonymous feedback</strong> from your <a href="/profile">Profile</a>.
+            Send <strong>anonymous feedback</strong> — up to 200 characters, a few per device — from
+            your <a href="/profile">Profile</a>.
           </li>
         </ul>
       </section>
