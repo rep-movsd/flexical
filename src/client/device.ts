@@ -1,5 +1,5 @@
 // A stable, anonymous per-device id, used to cap feedback submissions.
-// (Note: signing in clears localStorage, so this resets — a soft limit.)
+// (Note: signing in resets it — a soft limit.)
 
 const KEY = "flexical:device";
 
@@ -16,5 +16,14 @@ export function deviceId(): string {
     return id;
   } catch {
     return "anonymous";
+  }
+}
+
+/** Forget the stored device id (called when signing in). */
+export function resetDevice(): void {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // ignore (private mode, …)
   }
 }

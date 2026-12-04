@@ -17,6 +17,8 @@ type Mode = "day" | "all";
 interface Props {
   /** Today's game id, used as the initial date. */
   gameId: string;
+  /** Called when peeking a player's words locks the current game for the viewer. */
+  onLocked?: () => void;
 }
 
 /** Another player's run, being peeked at. `words` is null until revealed. */
@@ -144,6 +146,9 @@ export class MobileLeaderboardPanel extends Component<Props, State> {
     try {
       const result = await api.peek(this.state.date, peeked.username, true);
       if (!this.alive) return;
+      // Revealing the words locks this game for the viewer; tell the game screen
+      // so it stops accepting words it can no longer save.
+      if (result.locked) this.props.onLocked?.();
       this.setState({
         peekLoading: false,
         peeked: {

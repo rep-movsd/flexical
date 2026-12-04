@@ -63,6 +63,8 @@ export class WordStats extends Component<Props, State> {
   state: State = { filter: null, sort: "order", definition: null };
 
   private alive = true;
+  /** Bumped on each lookup so a slower earlier response can't overwrite a newer one. */
+  private defineSeq = 0;
 
   componentWillUnmount(): void {
     this.alive = false;
@@ -81,14 +83,15 @@ export class WordStats extends Component<Props, State> {
     // Ignore a repeat tap on the word already shown.
     if (this.state.definition?.word === word && !this.state.definition.error) return;
     buzz();
+    const seq = ++this.defineSeq;
     this.setState({ definition: { word, loading: true, definitions: [], error: null } });
     const { api } = this.context as AppContextValue;
     try {
       const result = await api.define(word);
-      if (!this.alive) return;
+      if (!this.alive || seq !== this.defineSeq) return;
       this.setState({ definition: { word, loading: false, definitions: result.definitions, error: null } });
     } catch (error) {
-      if (!this.alive) return;
+      if (!this.alive || seq !== this.defineSeq) return;
       this.setState({
         definition: {
           word,

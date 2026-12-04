@@ -2,6 +2,8 @@ import { Component } from "preact";
 import { route } from "preact-router";
 import { AppContext, type AppContextValue } from "../context";
 import { ApiRequestError } from "../api";
+import { resetDevice } from "../device";
+import { clearHareTimers } from "../hare";
 import { passwordProblem } from "../../shared/password";
 
 interface State {
@@ -48,12 +50,11 @@ export class AuthScreen extends Component<{}, State> {
         mode === "register"
           ? await api.register(username, password)
           : await api.login(username, password);
-      // Signing in wipes all local storage (e.g. the locally tracked timer).
-      try {
-        localStorage.clear();
-      } catch {
-        // ignore (private mode, …)
-      }
+      // Signing in starts a fresh session: forget the anonymous device id and
+      // any locally tracked hare timers (neither is tied to the account). Sound
+      // preferences are deliberately kept.
+      resetDevice();
+      clearHareTimers();
       store.setSession(user);
       route("/");
     } catch (error) {

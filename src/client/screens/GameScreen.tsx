@@ -8,6 +8,7 @@ import { MIN_WORD_LENGTH, pointsForLength } from "../../shared/engine/scoring";
 import { isBuildable, toLetterSet } from "../../shared/engine/letters";
 import type { BadgeKind, BadgeWords, GameView } from "../../shared/types";
 import type { FoundWord } from "../found";
+import { readHare, writeHare, type HareState } from "../hare";
 import { Icon } from "../components/icons";
 import { Timer } from "../components/Timer";
 import { HareOverlay } from "../components/HareOverlay";
@@ -16,15 +17,6 @@ import { MobileDrawer } from "../components/MobileDrawer";
 
 /** The timed attempt lasts three minutes. */
 const HARE_MS = 3 * 60 * 1000;
-
-/** The locally-persisted timer state for one game. */
-interface HareState {
-  /** When the clock started (ms epoch). 0 = not started yet. */
-  startedAt: number;
-  /** Words found when the timed window ended (the hare boundary). */
-  hareCount: number;
-  done: boolean;
-}
 
 /** ok = accepted, warn = already found, err = invalid. */
 type MsgTone = "ok" | "warn" | "err";
@@ -38,27 +30,6 @@ interface Message {
   points?: number;
   /** The word was rejected only because it's not in the dictionary. */
   unknown?: boolean;
-}
-
-function hareKey(gameId: string): string {
-  return `flexical:hare:${gameId}`;
-}
-
-function readHare(gameId: string): HareState | null {
-  try {
-    const raw = localStorage.getItem(hareKey(gameId));
-    return raw ? (JSON.parse(raw) as HareState) : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeHare(gameId: string, state: HareState): void {
-  try {
-    localStorage.setItem(hareKey(gameId), JSON.stringify(state));
-  } catch {
-    // ignore (private mode, quota, …)
-  }
 }
 
 interface Props {
@@ -147,6 +118,8 @@ export class GameScreen extends Component<Props, State> {
   private saveTimer?: ReturnType<typeof setTimeout>;
   private ticker?: ReturnType<typeof setInterval>;
   private flagTimer?: ReturnType<typeof setTimeout>;
+  /** Bumped on each save so a slower earlier response can't overwrite a newer one. */
+  private saveSeq = 0;
 
   componentDidMount(): void {
     window.addEventListener("keydown", this.onKeyDown);
@@ -533,6 +506,9 @@ export class GameScreen extends Component<Props, State> {
     const { game, found, hare } = this.state;
     if (!game || found.length === 0) return; // never create an empty run
 
+    // Only the newest save's response may be applied: an earlier, slower request
+    // must not overwrite newer badge marks with a stale set.
+    const seq = ++this.saveSeq;
     const { api } = this.context as AppContextValue;
     try {
       const result = await api.saveWords(
@@ -540,7 +516,7 @@ export class GameScreen extends Component<Props, State> {
         found.map((entry) => entry.word),
         hare ? hare.hareCount : undefined,
       );
-      if (!this.alive) return;
+      if (!this.alive || seq !== this.saveSeq) return;
       const badgeWords = result.badgeWords ?? EMPTY_BADGE_WORDS;
       this.setState((prev) => ({
         badgeWords,
@@ -668,7 +644,7 @@ export class GameScreen extends Component<Props, State> {
               {locked ? (
                 <span class="mgame__revealed">Revealed</span>
               ) : (
-                !hare?.done && <Timer msLeft={this.hareMsLeft()} />
+                !hare?.done && this.hareMsLeft() > 0 && <Timer msLeft={this.hareMsLeft()} />
               )}
             </span>
             <span class="mgame__pts">
@@ -789,6 +765,7 @@ export class GameScreen extends Component<Props, State> {
           minLength={MIN_WORD_LENGTH}
           missing={this.state.revealedMissing ?? undefined}
           onCheat={!start && !locked ? this.startCheat : undefined}
+          onLocked={() => this.setState({ locked: true, draft: "" })}
         />
 
         {this.renderOverlays()}

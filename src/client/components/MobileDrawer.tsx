@@ -23,6 +23,8 @@ interface Props {
   missing?: string[];
   /** Shown as the magic-wand "reveal answers" button when set. */
   onCheat?: () => void;
+  /** Called when a leaderboard peek locks the current game for the viewer. */
+  onLocked?: () => void;
 }
 
 interface State {
@@ -32,15 +34,19 @@ interface State {
 /**
  * Bottom drawer. Collapsed it's a thin bar with a triangle; expanded it fills
  * the screen with a toolbar (Game stats / Leaderboard / Opponents) and the
- * selected panel.
+ * selected panel. The triangle handle is both a tap target and a drag
+ * affordance (swipe it up/down to open/close).
  */
 export class MobileDrawer extends Component<Props, State> {
   state: State = { panel: "stats" };
 
   private startY: number | null = null;
+  /** True once a swipe has been recognised, so the follow-up click is ignored. */
+  private swiped = false;
 
   private onTouchStart = (event: TouchEvent): void => {
     this.startY = event.touches[0]?.clientY ?? null;
+    this.swiped = false;
   };
 
   private onTouchEnd = (event: TouchEvent): void => {
@@ -48,12 +54,25 @@ export class MobileDrawer extends Component<Props, State> {
     const endY = event.changedTouches[0]?.clientY ?? this.startY;
     const dy = endY - this.startY;
     this.startY = null;
-    if (dy < -24) this.props.onToggle(true);
-    else if (dy > 24) this.props.onToggle(false);
+    if (Math.abs(dy) <= 24) return;
+    // A real swipe: toggle here and suppress the click the browser synthesises
+    // afterwards, or the drawer would toggle a second time (net no-op).
+    this.swiped = true;
+    event.preventDefault();
+    this.props.onToggle(dy < 0);
+  };
+
+  /** Tap on the handle toggles; a swipe is handled above. */
+  private onClickHandle = (): void => {
+    if (this.swiped) {
+      this.swiped = false;
+      return;
+    }
+    this.props.onToggle(!this.props.open);
   };
 
   render() {
-    const { open, onToggle, gameId } = this.props;
+    const { open, gameId } = this.props;
     const { panel } = this.state;
     return (
       <div class={open ? "drawer drawer--open" : "drawer"}>
@@ -66,7 +85,9 @@ export class MobileDrawer extends Component<Props, State> {
           </div>
           <div class="drawer__body">
             {panel === "stats" && this.renderStats()}
-            {panel === "leaderboard" && <MobileLeaderboardPanel gameId={gameId} />}
+            {panel === "leaderboard" && (
+              <MobileLeaderboardPanel gameId={gameId} onLocked={this.props.onLocked} />
+            )}
             {panel === "opponents" && <OpponentsScreen embedded />}
             {panel === "help" && <HelpContent />}
           </div>
@@ -76,7 +97,7 @@ export class MobileDrawer extends Component<Props, State> {
           class="drawer__handle"
           aria-label={open ? "Collapse" : "Expand"}
           aria-expanded={open}
-          onClick={() => onToggle(!open)}
+          onClick={this.onClickHandle}
           onTouchStart={this.onTouchStart}
           onTouchEnd={this.onTouchEnd}
         >

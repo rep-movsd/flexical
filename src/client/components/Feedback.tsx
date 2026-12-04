@@ -85,7 +85,7 @@ export class Feedback extends Component<Record<string, never>, State> {
                 value={text}
                 onInput={(event) =>
                   this.setState({
-                    text: (event.target as HTMLTextAreaElement).value.slice(0, MAX),
+                    text: (event.target as HTMLTextAreaElement).value,
                     message: null,
                   })
                 }

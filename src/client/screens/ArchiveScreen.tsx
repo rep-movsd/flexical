@@ -89,6 +89,12 @@ export class ArchiveScreen extends Component<Props, State> {
     if (value) route(`/archive/${value}`);
   };
 
+  /**
+   * Peek at another player's words. This locks the viewer's own game for that
+   * date (server-side). The game screen isn't told directly — it re-reads
+   * `locked` from the server on its next load, so a game already open in another
+   * tab won't notice until it reloads or is reopened.
+   */
   private peek = async (username: string): Promise<void> => {
     this.setState({ peeking: true, confirming: null });
     const { api } = this.context as AppContextValue;
