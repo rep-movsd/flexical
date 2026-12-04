@@ -133,6 +133,13 @@ export function beep(): void {
   blip(150 * pitchShift(), "sawtooth", 0.18, 0.18);
 }
 
+/** A soft two-note "already got that one" — distinct from the error buzz. */
+export function alreadyFound(): void {
+  const shift = pitchShift();
+  blip(620 * shift, "triangle", 0.14, 0.09);
+  setTimeout(() => blip(470 * shift, "triangle", 0.14, 0.13), 95);
+}
+
 /** A fast rising run of `length` notes (one per letter) when a word scores. */
 export function success(length: number): void {
   const shift = pitchShift();

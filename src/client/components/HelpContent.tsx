@@ -67,12 +67,21 @@ export function HelpContent() {
         <p class="muted">Bottom panel → Game stats</p>
         <ul>
           <li>
-            Bars show how many of the day's words you've found at each length; the list shows the
-            words themselves. <strong>M/N</strong> is your progress for the day.
+            Bars show how many of the day's words you've found at each length; the list below shows
+            the words themselves. <strong>M/N</strong> is your progress for the day.
           </li>
           <li>
-            The magic wand <strong>reveals every word you missed</strong> — it <strong>locks</strong>{" "}
-            the game for you.
+            <strong>Tap a bar</strong> to show only the words of that length; tap it again to show
+            all of them.
+          </li>
+          <li>
+            The <strong>sort</strong> button flips the list between typing order and{" "}
+            <strong>by length, then alphabetically</strong>.
+          </li>
+          <li>
+            The magic wand <strong>reveals every word you missed</strong>. They join the list in a{" "}
+            <strong>different colour</strong> — sorted and filtered just like the words you found —
+            and the game is <strong>locked</strong>.
           </li>
         </ul>
       </section>
@@ -90,7 +99,9 @@ export function HelpContent() {
             <strong>Play</strong> opens the selected day's game.
           </li>
           <li>
-            <strong>Peek</strong> at another player's words — it <strong>locks</strong> the game for
+            The <strong>eye</strong> next to a player shows how many words they found at each length —
+            this <strong>doesn't lock</strong> anything. To see their actual words, use the{" "}
+            <strong>Peek</strong> button in that view; that one <strong>locks</strong> the game for
             you.
           </li>
           <li>
@@ -112,9 +123,9 @@ export function HelpContent() {
         <h3 class="help__title">Locked games</h3>
         <ul>
           <li>
-            Peeking, or revealing the answers, <strong>locks</strong> that game for you. A locked
-            game shows <strong>“Revealed”</strong> where the timer was and can't be played again — so
-            only peek or reveal when you're done.
+            Revealing the answers, or peeking at another player's words, <strong>locks</strong> that
+            game for you. A locked game shows <strong>“Revealed”</strong> where the timer was and
+            can't be played again — so only reveal or peek when you're done.
           </li>
         </ul>
       </section>

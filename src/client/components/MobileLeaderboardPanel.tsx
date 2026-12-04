@@ -2,9 +2,12 @@ import { Component } from "preact";
 import { route } from "preact-router";
 import { AppContext, type AppContextValue } from "../context";
 import { gameDateString } from "../time";
-import type { AllTimeRow, Board, LeaderboardRow } from "../../shared/types";
+import { MIN_WORD_LENGTH } from "../../shared/engine";
+import type { AllTimeRow, AnswerCount, Board, LeaderboardRow } from "../../shared/types";
 import { BadgeIcon } from "./BadgeIcons";
+import { Icon } from "./icons";
 import { Modal } from "./Modal";
+import { WordStats } from "./WordStats";
 
 /** Earliest game date (mirrors the server's MIN_GAME_DATE). */
 const MIN_DATE = "2026-01-01";
@@ -16,10 +19,13 @@ interface Props {
   gameId: string;
 }
 
+/** Another player's run, being peeked at. `words` is null until revealed. */
 interface Peeked {
   username: string;
   score: number;
-  words: string[];
+  counts: AnswerCount[];
+  totals: AnswerCount[];
+  words: string[] | null;
 }
 
 interface State {
@@ -31,9 +37,9 @@ interface State {
   top: LeaderboardRow[];
   me: LeaderboardRow | null;
   rows: AllTimeRow[];
-  confirming: string | null;
   peeked: Peeked | null;
-  peeking: boolean;
+  peekLoading: boolean;
+  confirming: boolean;
 }
 
 /**
@@ -52,9 +58,9 @@ export class MobileLeaderboardPanel extends Component<Props, State> {
     top: [],
     me: null,
     rows: [],
-    confirming: null,
     peeked: null,
-    peeking: false,
+    peekLoading: false,
+    confirming: false,
   };
   private alive = true;
 
@@ -103,24 +109,140 @@ export class MobileLeaderboardPanel extends Component<Props, State> {
     if (value) this.setState({ mode: "day", date: value }, () => this.load());
   };
 
-  private peek = async (username: string): Promise<void> => {
-    this.setState({ peeking: true, confirming: null });
+  /**
+   * Open a peek at a player: first the progress bars only (no lock). Their words
+   * are revealed — and the game locked — by an explicit button inside the panel.
+   */
+  private openPeek = async (username: string): Promise<void> => {
+    this.setState({ peekLoading: true, error: null });
     const { api } = this.context as AppContextValue;
     try {
-      const result = await api.peek(this.state.date, username);
+      const result = await api.peek(this.state.date, username, false);
       if (!this.alive) return;
       this.setState({
-        peeking: false,
-        peeked: { username: result.username, score: result.score, words: result.words },
+        peekLoading: false,
+        peeked: {
+          username: result.username,
+          score: result.score,
+          counts: result.counts,
+          totals: result.totals,
+          words: null,
+        },
       });
     } catch {
-      this.setState({ peeking: false, error: "Could not peek at those words." });
+      if (!this.alive) return;
+      this.setState({ peekLoading: false, error: "Could not peek at those words." });
     }
   };
 
+  /** Reveal the peeked player's words (this locks the game for the viewer). */
+  private revealPeekWords = async (): Promise<void> => {
+    const { peeked } = this.state;
+    if (!peeked) return;
+    this.setState({ peekLoading: true, confirming: false });
+    const { api } = this.context as AppContextValue;
+    try {
+      const result = await api.peek(this.state.date, peeked.username, true);
+      if (!this.alive) return;
+      this.setState({
+        peekLoading: false,
+        peeked: {
+          ...peeked,
+          words: result.words,
+          counts: result.counts,
+          totals: result.totals,
+        },
+      });
+    } catch {
+      if (!this.alive) return;
+      this.setState({ peekLoading: false, error: "Could not peek at those words." });
+    }
+  };
+
+  private closePeek = (): void => this.setState({ peeked: null });
+
+  /** A peeked player: progress bars, then a button to reveal their words. */
+  private renderPeek() {
+    const { peeked, peekLoading, confirming } = this.state;
+    if (!peeked) return null;
+    const hidden = peeked.words === null;
+
+    return (
+      <div class="mboard mboard--peek">
+        <div class="mboard__peekhead">
+          <button
+            type="button"
+            class="iconbtn"
+            aria-label="Back to leaderboard"
+            title="Back to leaderboard"
+            onClick={this.closePeek}
+          >
+            <Icon name="back" size={16} />
+          </button>
+          <span class="mboard__peekname">
+            <strong>{peeked.username}</strong>
+            <span class="muted"> · {peeked.score} points</span>
+          </span>
+        </div>
+
+        <WordStats
+          foundCounts={peeked.counts}
+          counts={peeked.totals}
+          words={peeked.words ?? []}
+          minLength={MIN_WORD_LENGTH}
+          wordsHidden={hidden}
+          hiddenHint={
+            hidden
+              ? `How many words ${peeked.username} found at each length. Their words are hidden until you peek.`
+              : undefined
+          }
+          reveal={
+            hidden
+              ? {
+                  label: `Peek at ${peeked.username}'s words`,
+                  busy: peekLoading,
+                  onClick: () => this.setState({ confirming: true }),
+                }
+              : null
+          }
+        />
+
+        {confirming && (
+          <Modal
+            title={`Peek at ${peeked.username}'s words?`}
+            onClose={() => this.setState({ confirming: false })}
+          >
+            <p>
+              You'll see every word {peeked.username} found. Once this is enabled you can{" "}
+              <strong>never play this game again</strong>.
+            </p>
+            <div class="modal__actions">
+              <button
+                type="button"
+                class="btn btn--ghost"
+                onClick={() => this.setState({ confirming: false })}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                class="btn btn--danger"
+                disabled={peekLoading}
+                onClick={this.revealPeekWords}
+              >
+                {peekLoading ? "Peeking…" : "Peek"}
+              </button>
+            </div>
+          </Modal>
+        )}
+      </div>
+    );
+  }
+
   render() {
-    const { mode, date, board, loading, error, top, me, rows, confirming, peeked, peeking } =
-      this.state;
+    if (this.state.peeked) return this.renderPeek();
+
+    const { mode, date, board, loading, error, top, me, rows } = this.state;
     const today = gameDateString();
 
     return (
@@ -225,54 +347,6 @@ export class MobileLeaderboardPanel extends Component<Props, State> {
             </tbody>
           </table>
         )}
-
-        {confirming && (
-          <Modal
-            title={`Peek at ${confirming}'s words?`}
-            onClose={() => this.setState({ confirming: null })}
-          >
-            <p>
-              You'll see every word {confirming} found. Once this is enabled you can
-              <strong> never play this game again</strong>.
-            </p>
-            <div class="modal__actions">
-              <button
-                type="button"
-                class="btn btn--ghost"
-                onClick={() => this.setState({ confirming: null })}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                class="btn btn--danger"
-                disabled={peeking}
-                onClick={() => this.peek(confirming)}
-              >
-                {peeking ? "Peeking…" : "Peek"}
-              </button>
-            </div>
-          </Modal>
-        )}
-
-        {peeked && (
-          <Modal
-            title={`${peeked.username} — ${peeked.score} points`}
-            onClose={() => this.setState({ peeked: null })}
-          >
-            {peeked.words.length === 0 ? (
-              <p class="muted">No words.</p>
-            ) : (
-              <div class="peek-words">
-                {peeked.words.map((word) => (
-                  <span class="chip" key={word}>
-                    {word}
-                  </span>
-                ))}
-              </div>
-            )}
-          </Modal>
-        )}
       </div>
     );
   }
@@ -298,10 +372,12 @@ export class MobileLeaderboardPanel extends Component<Props, State> {
         <td class="board__num">
           <button
             type="button"
-            class="btn btn--tiny"
-            onClick={() => this.setState({ confirming: row.username })}
+            class="iconbtn iconbtn--peek"
+            title={`Peek at ${row.username}'s words`}
+            aria-label={`Peek at ${row.username}'s words`}
+            onClick={() => void this.openPeek(row.username)}
           >
-            peek
+            <Icon name="eye" size={16} />
           </button>
         </td>
       </tr>

@@ -103,11 +103,12 @@ export class Api {
     );
   }
 
-  /** Peek at another player's words for a game. */
-  peek(id: string, username: string): Promise<PeekResult> {
+  /** Peek at another player's words for a game. `words` reveals them (and locks). */
+  peek(id: string, username: string, words = false): Promise<PeekResult> {
     return this.request<PeekResult>(
       "POST",
       `/api/games/${encodeURIComponent(id)}/peek/${encodeURIComponent(username)}`,
+      words ? { words: true } : {},
     );
   }
 

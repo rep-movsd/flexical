@@ -1,7 +1,7 @@
 import { Component } from "preact";
 import { AppContext, type AppContextValue } from "../context";
 import { loadDictionary } from "../dictionary";
-import { click, beep, success, shuffleSound, paper } from "../sound";
+import { click, beep, alreadyFound, success, shuffleSound, paper } from "../sound";
 import { buzz } from "../haptics";
 import { hasRole, ROLES } from "../../shared/roles";
 import { MIN_WORD_LENGTH, pointsForLength } from "../../shared/engine/scoring";
@@ -92,8 +92,8 @@ interface State {
   /** Reveal-answers ("cheat") dialog state. */
   cheatConfirming: boolean;
   cheating: boolean;
-  /** The words the player missed, once revealed (null = dialog closed). */
-  cheatWords: string[] | null;
+  /** The words the player missed, once the answers are revealed. */
+  revealedMissing: string[] | null;
   /** Mobile: the bottom drawer is expanded. */
   drawerOpen: boolean;
   /** True while a flagged word is flashing before it clears. */
@@ -119,7 +119,7 @@ const EMPTY: State = {
   now: 0,
   cheatConfirming: false,
   cheating: false,
-  cheatWords: null,
+  revealedMissing: null,
   drawerOpen: false,
   flagging: false,
 };
@@ -302,6 +302,12 @@ export class GameScreen extends Component<Props, State> {
         marks: marksFor(word, badgeWords, game.shortestSeedLength),
       }));
 
+      // A game the player already revealed keeps showing the words they missed.
+      const have = new Set(found.map((entry) => entry.word));
+      const revealedMissing = me?.revealedAnswers
+        ? me.revealedAnswers.filter((word) => !have.has(word))
+        : null;
+
       // Every game carries a local timed attempt (hare) until it's been played.
       let hare: HareState | null = null;
       let hareDone = false;
@@ -338,6 +344,7 @@ export class GameScreen extends Component<Props, State> {
         badgeWords,
         hare,
         hareDone,
+        revealedMissing,
         now: Date.now(),
       });
     } catch (error) {
@@ -399,9 +406,9 @@ export class GameScreen extends Component<Props, State> {
   // --- Reveal answers ("cheat") ----------------------------------------------
 
   private startCheat = (): void => {
-    // Already locked: skip the warning and just show the answers again.
-    if (this.state.locked) void this.cheat();
-    else this.setState({ cheatConfirming: true });
+    // Already revealed: nothing more to do (the missed words are already shown).
+    if (this.state.locked) return;
+    this.setState({ cheatConfirming: true });
   };
 
   private cancelCheat = (): void => this.setState({ cheatConfirming: false });
@@ -420,7 +427,7 @@ export class GameScreen extends Component<Props, State> {
       this.setState({
         cheating: false,
         cheatConfirming: false,
-        cheatWords: missed,
+        revealedMissing: missed,
         draft: "",
         locked: this.state.locked || result.locked,
       });
@@ -502,7 +509,12 @@ export class GameScreen extends Component<Props, State> {
 
     if (word.length < MIN_WORD_LENGTH) return fail(`${shown} is too short`, "err");
     if (found.some((entry) => entry.word === word)) {
-      return fail(`${shown} has already been found`, "warn");
+      alreadyFound();
+      this.setState({
+        message: { text: `${shown} has already been found`, word: shown, tone: "warn" },
+        draft: "",
+      });
+      return;
     }
     if (!isBuildable(word, toLetterSet(game.letters))) {
       return fail(`${shown} uses letters that aren't allowed`, "err");
@@ -608,9 +620,9 @@ export class GameScreen extends Component<Props, State> {
     return this.renderMobile(game);
   }
 
-  /** The reveal-answers dialogs and the "time's up" modal (shared by layouts). */
+  /** The reveal-answers dialog and the "time's up" modal (shared by layouts). */
   private renderOverlays() {
-    const { hareDone, cheatConfirming, cheating, cheatWords } = this.state;
+    const { hareDone, cheatConfirming, cheating } = this.state;
     return (
       <>
         {hareDone && (
@@ -620,7 +632,7 @@ export class GameScreen extends Component<Props, State> {
         {cheatConfirming && (
           <Modal title="Reveal every answer?" onClose={this.cancelCheat}>
             <p>
-              You'll see every word you missed. Once revealed you can{" "}
+              You'll see every word you missed in the stats list. Once revealed you can{" "}
               <strong>never play this game again</strong>.
             </p>
             <div class="modal__actions">
@@ -636,25 +648,6 @@ export class GameScreen extends Component<Props, State> {
                 {cheating ? "Revealing…" : "Reveal"}
               </button>
             </div>
-          </Modal>
-        )}
-
-        {cheatWords && (
-          <Modal
-            title={`Words you missed (${cheatWords.length})`}
-            onClose={() => this.setState({ cheatWords: null })}
-          >
-            {cheatWords.length === 0 ? (
-              <p class="muted">You found every word — nothing missed!</p>
-            ) : (
-              <div class="peek-words">
-                {cheatWords.map((word) => (
-                  <span class="chip" key={word}>
-                    {word}
-                  </span>
-                ))}
-              </div>
-            )}
           </Modal>
         )}
       </>
@@ -824,7 +817,8 @@ export class GameScreen extends Component<Props, State> {
           counts={game.counts}
           maxLength={game.longestSeedLength}
           minLength={MIN_WORD_LENGTH}
-          onCheat={start ? undefined : this.startCheat}
+          missing={this.state.revealedMissing ?? undefined}
+          onCheat={!start && !locked ? this.startCheat : undefined}
         />
 
         {this.renderOverlays()}

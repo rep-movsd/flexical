@@ -47,6 +47,12 @@ export interface MeView {
   hareCount: number;
   /** Whether the player used the timed attempt for this game. */
   harePlayed: boolean;
+  /**
+   * Every answer for the game, but only when the player locked it by revealing
+   * the answers (so the missed words can be shown again on reopen). Null
+   * otherwise.
+   */
+  revealedAnswers: string[] | null;
 }
 
 export interface GameResponse {
@@ -126,7 +132,12 @@ export interface PeekResult {
   username: string;
   score: number;
   badges: Badges;
+  /** The player's words; empty unless the peek asked for them (which locks). */
   words: string[];
+  /** Per-length counts of the words this player found (for the bars). */
+  counts: AnswerCount[];
+  /** Per-length totals for the game. */
+  totals: AnswerCount[];
   locked: boolean;
 }
 

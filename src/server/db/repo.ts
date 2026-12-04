@@ -326,21 +326,31 @@ export async function hasRevealed(
   userId: string,
   gameId: string,
 ): Promise<boolean> {
+  return (await getRevealKind(db, userId, gameId)) !== null;
+}
+
+/** How a game was locked for a user ("reveal" | "peek"), or null if not locked. */
+export async function getRevealKind(
+  db: D1Database,
+  userId: string,
+  gameId: string,
+): Promise<string | null> {
   const row = await db
-    .prepare("SELECT 1 AS x FROM reveals WHERE user_id = ? AND game_id = ?")
+    .prepare("SELECT kind FROM reveals WHERE user_id = ? AND game_id = ?")
     .bind(userId, gameId)
-    .first<{ x: number }>();
-  return row !== null;
+    .first<{ kind: string }>();
+  return row?.kind ?? null;
 }
 
 export async function insertReveal(
   db: D1Database,
   userId: string,
   gameId: string,
+  kind: "reveal" | "peek" = "reveal",
 ): Promise<void> {
   await db
-    .prepare("INSERT OR IGNORE INTO reveals (user_id, game_id, revealed_at) VALUES (?, ?, ?)")
-    .bind(userId, gameId, Date.now())
+    .prepare("INSERT OR IGNORE INTO reveals (user_id, game_id, revealed_at, kind) VALUES (?, ?, ?, ?)")
+    .bind(userId, gameId, Date.now(), kind)
     .run();
 }
 

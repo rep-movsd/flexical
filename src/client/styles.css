@@ -609,11 +609,73 @@ h3 {
 .found__word {
   display: inline-flex;
   align-items: center;
+  gap: 5px;
   padding: 6px 18px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--bg-elev-2);
   font-weight: 600;
+}
+
+/* A word the player missed, shown after a reveal — a distinct colour. */
+.found__word--missing {
+  border-style: dashed;
+  border-color: var(--accent-2);
+  background: transparent;
+  color: var(--accent-2);
+  font-weight: 600;
+}
+
+/* ---------- Word stats (bars + sortable word list) ---------- */
+
+.wordstats__bars {
+  display: grid;
+  gap: 6px;
+}
+
+.wordstats__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.wordstats__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-elev-2);
+  color: var(--fg-muted);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.wordstats__sort:hover {
+  color: var(--fg);
+  border-color: var(--accent);
+}
+
+.wordstats__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wordstats__peek {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin-top: 2px;
+}
+
+.wordstats__peekbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 /* Help tab: how to play. */
@@ -682,12 +744,30 @@ h3 {
   display: flex;
   align-items: center;
   gap: 12px;
+  width: 100%;
   padding: 8px 0;
+  border: none;
   border-top: 1px solid var(--border);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .found__lane:first-child {
   border-top: none;
+}
+
+/* A bar the player tapped to filter the list to that length. */
+.found__lane--active {
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.found__lane--active .found__lane-len {
+  background: var(--accent);
+  color: #fff;
 }
 
 .found__lane-len {
@@ -1699,17 +1779,6 @@ h3 {
   gap: 12px;
 }
 
-.drawer__bars {
-  display: grid;
-  gap: 6px;
-}
-
-.drawer__words {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
 .drawer__handle {
   flex: 0 0 auto;
   height: 26px;
@@ -1780,6 +1849,24 @@ h3 {
 .mboard__play {
   margin-left: auto;
   padding: 8px 18px;
+}
+
+/* Leaderboard peek: progress bars first, words behind an explicit button. */
+.mboard__peekhead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-bottom: 8px;
+  background: var(--bg-elev);
+}
+
+.mboard__peekname {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
 }
 
 /* An embedded list shouldn't scroll on its own (the drawer body does). */

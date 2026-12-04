@@ -39,6 +39,18 @@ export function totalAnswers(counts: AnswerCount[]): number {
 }
 
 /**
+ * Group a set of words by length (ascending). Used to draw the progress bars
+ * for a player's found words without knowing which words they are.
+ */
+export function countWordsByLength(words: Iterable<string>): AnswerCount[] {
+  const counts = new Map<number, number>();
+  for (const word of words) counts.set(word.length, (counts.get(word.length) ?? 0) + 1);
+  return [...counts.entries()]
+    .map(([length, count]) => ({ length, count }))
+    .sort((a, b) => a.length - b.length);
+}
+
+/**
  * Every buildable dictionary word of length >= `minLength`, in the dictionary's
  * (alphabetical) order. Used to reveal the answers for a game.
  */

@@ -9,6 +9,7 @@ import {
   computeBadgeWords,
   computeBadges,
   computeK,
+  countWordsByLength,
   listAnswers,
   MIN_WORD_LENGTH,
   scoreWords,
@@ -22,6 +23,7 @@ import {
   gameLeaderboard,
   getGame,
   getPlay,
+  getRevealKind,
   getUserByUsername,
   hasRevealed,
   insertReveal,
@@ -56,14 +58,20 @@ function gameView(game: GameRow) {
 }
 
 /**
- * The signed-in player's state for a game. A game is open indefinitely; the only
- * way it locks is by peeking at another player's words.
+ * The signed-in player's state for a game. A game is open indefinitely; it locks
+ * when the player reveals the answers or peeks at another player's words.
  */
 async function meView(db: D1Database, game: GameRow, user: { id: string } | null) {
   if (!user) return null;
   const gamesPlayed = await countUserPlays(db, user.id);
   const play = await getPlay(db, user.id, game.id);
-  const revealed = await hasRevealed(db, user.id, game.id);
+  const revealKind = await getRevealKind(db, user.id, game.id);
+  const revealed = revealKind !== null;
+  // Only an answers-reveal lets the player see every missed word again later.
+  const revealedAnswers =
+    revealKind === "reveal"
+      ? listAnswers(toLetterSet(game.letters.split("")), getDictionary(), MIN_WORD_LENGTH)
+      : null;
 
   if (!play) {
     return {
@@ -79,6 +87,7 @@ async function meView(db: D1Database, game: GameRow, user: { id: string } | null
       hareScore: 0,
       hareCount: 0,
       harePlayed: false,
+      revealedAnswers,
     };
   }
 
@@ -96,6 +105,7 @@ async function meView(db: D1Database, game: GameRow, user: { id: string } | null
     hareScore: play.hare_score,
     hareCount: play.hare_count,
     harePlayed: play.hare_played === 1,
+    revealedAnswers,
   };
 }
 
@@ -251,8 +261,10 @@ gameRoutes.get("/:id/leaderboard", async (c) => {
 });
 
 /**
- * Peek at another player's words for a game. While REVEAL_LOCKS is disabled this
- * is harmless; when enabled it records a permanent lock for the requester.
+ * Peek at another player's words for a game. Without a `words: true` body this
+ * only reports how many words they found at each length (the progress bars) and
+ * does not lock anything. Asking for the words themselves records a permanent
+ * lock for the requester (while REVEAL_LOCKS is enabled).
  */
 gameRoutes.post("/:id/peek/:username", async (c) => {
   const db = c.env.DB;
@@ -265,17 +277,22 @@ gameRoutes.post("/:id/peek/:username", async (c) => {
   const play = await getPlay(db, target.id, game.id);
   if (!play) return c.json({ error: "no_run" }, 404);
 
+  const body = await c.req.json().catch(() => null);
+  const wantWords = body?.words === true;
+
   const requester = c.get("user");
   const isSelf = requester?.id === target.id;
-  const locked = REVEAL_LOCKS && !isSelf;
-  if (locked && requester) await insertReveal(db, requester.id, game.id);
+  const locked = wantWords && REVEAL_LOCKS && !isSelf;
+  if (locked && requester) await insertReveal(db, requester.id, game.id, "peek");
 
   const words = wordsOf(play);
   return c.json({
     username: target.username,
     score: play.score,
     badges: computeBadges(words, game.seed_a),
-    words,
+    words: wantWords ? words : [],
+    counts: countWordsByLength(words),
+    totals: JSON.parse(game.answer_counts_json || "[]") as { length: number; count: number }[],
     locked,
   });
 });
@@ -292,7 +309,7 @@ gameRoutes.post("/:id/reveal", async (c) => {
 
   const requester = c.get("user");
   const locked = REVEAL_LOCKS;
-  if (locked && requester) await insertReveal(db, requester.id, game.id);
+  if (locked && requester) await insertReveal(db, requester.id, game.id, "reveal");
 
   const answers = listAnswers(
     toLetterSet(game.letters.split("")),

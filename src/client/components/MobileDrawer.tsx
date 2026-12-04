@@ -1,7 +1,9 @@
 import { Component } from "preact";
+import { countWordsByLength } from "../../shared/engine";
 import type { AnswerCount } from "../../shared/types";
 import type { FoundWord } from "./FoundWords";
 import { Icon } from "./icons";
+import { WordStats } from "./WordStats";
 import { MobileLeaderboardPanel } from "./MobileLeaderboardPanel";
 import { HelpContent } from "./HelpContent";
 import { OpponentsScreen } from "../screens/OpponentsScreen";
@@ -17,6 +19,8 @@ interface Props {
   counts: AnswerCount[];
   maxLength: number;
   minLength: number;
+  /** Words the player missed, once the answers have been revealed. */
+  missing?: string[];
   /** Shown as the magic-wand "reveal answers" button when set. */
   onCheat?: () => void;
 }
@@ -99,70 +103,33 @@ export class MobileDrawer extends Component<Props, State> {
 
   /** Progress bars per length + the words found so far. */
   private renderStats() {
-    const { words, counts, maxLength, minLength } = this.props;
-
-    const totals = new Map<number, number>();
-    for (const entry of counts) totals.set(entry.length, entry.count);
-    const found = new Map<number, number>();
-    for (const entry of words) {
-      found.set(entry.word.length, (found.get(entry.word.length) ?? 0) + 1);
-    }
-    const highest = Math.max(
-      maxLength,
-      ...counts.map((c) => c.length),
-      ...words.map((w) => w.word.length),
-    );
-    const lengths: number[] = [];
-    for (let n = minLength; n <= highest; n++) lengths.push(n);
+    const { words, counts, maxLength, minLength, missing, onCheat } = this.props;
 
     return (
       <>
-        {this.props.onCheat && (
+        {onCheat && (
           <div class="drawer__statsbar">
             <button
               type="button"
               class="iconbtn iconbtn--cheat"
               title="Reveal all the answers"
               aria-label="Reveal all the answers"
-              onClick={this.props.onCheat}
+              onClick={onCheat}
             >
               <Icon name="wand" size={18} />
             </button>
           </div>
         )}
 
-        <div class="drawer__bars">
-          {lengths.map((length) => {
-            const have = found.get(length) ?? 0;
-            const total = totals.get(length);
-            const pct = total ? Math.round((have / total) * 100) : 0;
-            return (
-              <div class="found__lane" key={length}>
-                <span class="found__lane-len">{length}</span>
-                <span class="found__lane-bar">
-                  <span class="found__lane-fill" style={{ width: `${pct}%` }} />
-                </span>
-                {total !== undefined && (
-                  <span class="found__lane-count" title={`${have} of ${total} found`}>
-                    {have}/{total}
-                  </span>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {words.length === 0 ? (
-          <p class="muted">No words yet.</p>
-        ) : (
-          <div class="drawer__words">
-            {words.map((entry) => (
-              <span class="found__word" key={entry.word}>
-                {entry.word}
-              </span>
-            ))}
-          </div>
-        )}
+        <WordStats
+          foundCounts={countWordsByLength(words.map((entry) => entry.word))}
+          counts={counts}
+          words={words.map((entry) => entry.word)}
+          missing={missing}
+          minLength={minLength}
+          maxLength={maxLength}
+          marksOf={(word) => words.find((entry) => entry.word === word)?.marks ?? []}
+        />
       </>
     );
   }
