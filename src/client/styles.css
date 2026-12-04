@@ -74,13 +74,26 @@ h3 {
 }
 
 .splash {
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   height: 100vh;
+}
+
+.splash__title {
   font-size: 2rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   color: var(--accent);
+}
+
+.splash__version {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--fg-muted);
 }
 
 /* ---------- Shell / navigation ---------- */

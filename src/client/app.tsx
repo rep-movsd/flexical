@@ -4,6 +4,7 @@ import { Api } from "./api";
 import { Store } from "./store";
 import { AppContext } from "./context";
 import { unlockSound } from "./sound";
+import { APP_BUILD, APP_VERSION } from "./version";
 import { Shell } from "./components/Shell";
 import { GameScreen } from "./screens/GameScreen";
 import { ArchiveScreen } from "./screens/ArchiveScreen";
@@ -58,7 +59,14 @@ export class App extends Component<{}, State> {
 
   render() {
     if (!this.store.booted || !this.state.splashDone) {
-      return <div class="splash">Flexical</div>;
+      return (
+        <div class="splash">
+          <span class="splash__title">Flexical</span>
+          <span class="splash__version" title={`build ${APP_BUILD}`}>
+            v{APP_VERSION}
+          </span>
+        </div>
+      );
     }
 
     return (
