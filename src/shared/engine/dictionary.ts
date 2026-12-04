@@ -2,9 +2,9 @@
 // Dictionary
 // ---------------------------------------------------------------------------
 // A Dictionary is the source of truth for "is this a real word?". The shipped
-// word list is words.txt (see the repo root), filtered to 4+ letter, purely
-// alphabetical entries. The dictionary is loaded once on the Worker and reused
-// across requests.
+// word list is src/server/words.txt, filtered to 4+ letter, purely alphabetical
+// entries. It is inlined into the Worker and reused across requests — and is
+// deliberately never served to the client.
 
 export interface Dictionary {
   /** True if `word` (already lowercased) is a valid word. */

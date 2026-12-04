@@ -5,6 +5,7 @@ import { gameDateString } from "../time";
 import { Icon } from "./icons";
 import { Modal } from "./Modal";
 import { HelpContent } from "./HelpContent";
+import { OfflineNotice } from "./OfflineNotice";
 
 /** Earliest playable date (mirrors the server's MIN_GAME_DATE). */
 const MIN_DATE = "2026-01-01";
@@ -117,6 +118,7 @@ export class Shell extends Component<{ children?: ComponentChildren }, State> {
             </div>
           )}
         </header>
+        <OfflineNotice />
         <main class={game ? "content content--mgame" : "content"}>{this.props.children}</main>
         {this.state.helpOpen && (
           <Modal title="How to play" onClose={() => this.setState({ helpOpen: false })}>

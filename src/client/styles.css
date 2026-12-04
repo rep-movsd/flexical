@@ -110,6 +110,28 @@ h3 {
   flex-direction: column;
   overflow: hidden;
   border-inline: 1px solid var(--border);
+  /* Keep clear of the notch/status bar when installed fullscreen. */
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* Offline banner (Flexical is server-backed, so offline means "can't play"). */
+.offline {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: color-mix(in srgb, var(--danger) 22%, var(--bg));
+  border-bottom: 1px solid var(--border);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.offline .icon {
+  flex: 0 0 auto;
+  color: var(--danger);
 }
 
 .content {
@@ -1622,6 +1644,13 @@ button.found__word:active {
   color: #fff;
 }
 
+/* The submitted word is being checked. */
+.mkey--checking {
+  border-color: var(--accent);
+  color: var(--accent);
+  animation: draft-check 0.7s ease-in-out infinite;
+}
+
 /* Fire taps immediately: no double-tap-zoom wait and no tap highlight. */
 .mkey,
 .mgame__clear,
@@ -1732,6 +1761,22 @@ button.found__word:active {
   color: var(--danger);
 }
 
+/* The word is being checked against the server. */
+@keyframes draft-check {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.mgame__draft--checking {
+  color: var(--fg-muted);
+  animation: draft-check 0.7s ease-in-out infinite;
+}
+
 /* A flagged word flashes (invalid style) before it clears. */
 @keyframes draft-flash {
   0%,
@@ -1778,6 +1823,8 @@ button.found__word:active {
   z-index: 45;
   display: flex;
   flex-direction: column;
+  /* Clear the home indicator when installed fullscreen. */
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 .drawer__panel {
@@ -1791,7 +1838,7 @@ button.found__word:active {
 }
 
 .drawer--open .drawer__panel {
-  height: calc(100dvh - 26px);
+  height: calc(100dvh - 26px - env(safe-area-inset-bottom));
 }
 
 .drawer__tabs {

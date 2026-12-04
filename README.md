@@ -54,8 +54,9 @@ Currently an early prototype.
 
 ```
 index.html                  Vite entry (mounts the SPA)
-public/words.txt            38,888 words, 4+ letters, lowercase (the dictionary)
-public/_headers             cache headers for /words.txt
+public/_headers             cache headers (manifest, service worker)
+public/manifest.webmanifest web app manifest (installable PWA)
+public/sw.js                service worker (offline shell)
 wrangler.jsonc              Worker + static assets + D1 config
 vite.config.ts              Vite + Cloudflare plugin
 vitest.config.ts            Vitest (engine tests only)
@@ -65,12 +66,10 @@ src/
   client/                   Preact app (class components)
     app.tsx                 Root: owns Api + Store, resolves session, routing
     api.ts                  Typed fetch client (sends X-TZ-Offset)
-    dictionary.ts           loads /words.txt for local validation
     store.ts                observable store (session, route)
     context.ts              AppContext (api + store injection)
     time.ts                 viewer-local date helpers
-    components/             Shell, Letters, WordEntry, FoundWords,
-                            BadgeIcons, icons
+    components/             Shell, WordStats, MobileDrawer, BadgeIcons, icons
     screens/                GameScreen, ArchiveScreen, LeaderboardScreen,
                             OpponentsScreen, AuthScreen, ProfileScreen, NotFound
     styles.css              responsive styles
@@ -78,9 +77,10 @@ src/
     index.ts                app wiring + middleware
     time.ts                 viewer-local date from X-TZ-Offset
     games.ts                deterministic game generation + answer counts
-    dictionary.ts           loads public/words.txt (inlined at build)
+    dictionary.ts           loads words.txt (inlined at build; server-only)
+    words.txt               38,888 words — never served to the client
     auth/                   password hashing, sessions, middleware
-    routes/                 auth, games, leaderboard
+    routes/                 auth, games, leaderboard, words, feedback, define
     db/                     repo.ts (data access) + migrations/
   shared/                   Used by BOTH client and Worker
     types.ts                API/domain types
@@ -219,8 +219,9 @@ including the inlined dictionary.
 - **Single seed, two badges.** A game is built from one seed word; the badges are
   ☀ **Sun** (found the seed) and ⭐ **Star** (a non-seed word at least as long as
   the seed). See `src/shared/engine/badges.ts`.
-- The dictionary (`public/words.txt`) is filtered to 4+ letter, purely
-  alphabetical words. It is both inlined into the Worker (authoritative checks)
-  and served statically (client-side instant feedback).
-- The server is always the source of truth for scores; the client's local
-  validation is only for UX.
+- The dictionary (`src/server/words.txt`) is filtered to 4+ letter, purely
+  alphabetical words. It is inlined into the Worker only — it is **never served
+  to the client**, so the full list can't be downloaded or casually read. The
+  client sends each word to the server to be checked.
+- The server is always the source of truth for scores; the client only does the
+  cheap local checks (length, allowed letters, duplicates) for instant feedback.
