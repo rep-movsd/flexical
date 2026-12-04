@@ -630,13 +630,64 @@ h3 {
   font-weight: 600;
 }
 
+/* The chips are tappable (tap for a definition), so reset the button styling. */
+button.found__word {
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  transition:
+    border-color 0.12s ease,
+    transform 0.08s ease;
+}
+
+button.found__word:hover {
+  border-color: var(--accent);
+}
+
+button.found__word:active {
+  transform: scale(0.96);
+}
+
 /* A word the player missed, shown after a reveal — a distinct colour. */
-.found__word--missing {
+.found__word.found__word--missing {
   border-style: dashed;
   border-color: var(--accent-2);
   background: transparent;
   color: var(--accent-2);
   font-weight: 600;
+}
+
+/* Word-definition popup. */
+.defs {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 10px;
+}
+
+.defs__item {
+  line-height: 1.5;
+}
+
+.defs__pos {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--bg-elev-2);
+  color: var(--fg-muted);
+  font-size: 0.72rem;
+  font-style: italic;
+}
+
+.defs__example {
+  display: block;
+  margin-top: 2px;
+  color: var(--fg-muted);
+  font-style: italic;
 }
 
 /* ---------- Word stats (bars + sortable word list) ---------- */

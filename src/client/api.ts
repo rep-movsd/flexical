@@ -3,6 +3,7 @@ import type {
   AllTimeSort,
   ApiError,
   Board,
+  DefineResult,
   FlaggedWord,
   GameLeaderboardResponse,
   GameResponse,
@@ -135,6 +136,11 @@ export class Api {
   /** Flag a word for the dictionary (testers only). */
   flagWord(word: string): Promise<{ word: string; flagged: boolean }> {
     return this.request<{ word: string; flagged: boolean }>("POST", "/api/words", { word });
+  }
+
+  /** Look a word up in the public dictionary (brief definitions). */
+  define(word: string): Promise<DefineResult> {
+    return this.request<DefineResult>("GET", `/api/define?word=${encodeURIComponent(word)}`);
   }
 
   /** List every word testers have flagged (testers only). */

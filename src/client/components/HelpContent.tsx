@@ -93,6 +93,9 @@ export function HelpContent() {
             <strong>by length, then alphabetically</strong>.
           </li>
           <li>
+            <strong>Tap a word</strong> to see a brief definition from the dictionary.
+          </li>
+          <li>
             The magic wand <strong>reveals every word you missed</strong>. They join the list in a{" "}
             <strong>different colour</strong> — sorted and filtered just like the words you found —
             and the game is <strong>locked</strong>.

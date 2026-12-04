@@ -1,7 +1,10 @@
 import { Component } from "preact";
-import type { AnswerCount, BadgeKind } from "../../shared/types";
+import { AppContext, type AppContextValue } from "../context";
+import type { AnswerCount, BadgeKind, Definition } from "../../shared/types";
+import { buzz } from "../haptics";
 import { BadgeIcon } from "./BadgeIcons";
 import { Icon } from "./icons";
+import { Modal } from "./Modal";
 
 /** How the word list is ordered. */
 export type WordSort = "order" | "length";
@@ -31,20 +34,39 @@ interface Props {
   hiddenHint?: string;
 }
 
+/** A word whose definition is being shown (or fetched). */
+interface DefinitionView {
+  word: string;
+  loading: boolean;
+  definitions: Definition[];
+  error: string | null;
+}
+
 interface State {
   /** Selected length filter (null = all lengths). */
   filter: number | null;
   sort: WordSort;
+  /** The word definition popup, when open. */
+  definition: DefinitionView | null;
 }
 
 /**
  * The "Game stats" body: a progress bar per word length plus the words found.
  * Tapping a bar filters the list to that length; a button toggles the sort
- * between typing order and length-then-alphabetical. The same component backs
- * the leaderboard peek (with the word list hidden behind a reveal button).
+ * between typing order and length-then-alphabetical. Tapping a word looks it up
+ * in the dictionary. The same component backs the leaderboard peek (with the
+ * word list hidden behind a reveal button).
  */
 export class WordStats extends Component<Props, State> {
-  state: State = { filter: null, sort: "order" };
+  static contextType = AppContext;
+
+  state: State = { filter: null, sort: "order", definition: null };
+
+  private alive = true;
+
+  componentWillUnmount(): void {
+    this.alive = false;
+  }
 
   private toggleFilter = (length: number): void => {
     this.setState((prev) => ({ filter: prev.filter === length ? null : length }));
@@ -53,6 +75,32 @@ export class WordStats extends Component<Props, State> {
   private toggleSort = (): void => {
     this.setState((prev) => ({ sort: prev.sort === "order" ? "length" : "order" }));
   };
+
+  /** Look a word up and open the definition popup. */
+  private define = async (word: string): Promise<void> => {
+    // Ignore a repeat tap on the word already shown.
+    if (this.state.definition?.word === word && !this.state.definition.error) return;
+    buzz();
+    this.setState({ definition: { word, loading: true, definitions: [], error: null } });
+    const { api } = this.context as AppContextValue;
+    try {
+      const result = await api.define(word);
+      if (!this.alive) return;
+      this.setState({ definition: { word, loading: false, definitions: result.definitions, error: null } });
+    } catch (error) {
+      if (!this.alive) return;
+      this.setState({
+        definition: {
+          word,
+          loading: false,
+          definitions: [],
+          error: error instanceof Error ? error.message : "Could not look that up.",
+        },
+      });
+    }
+  };
+
+  private closeDefinition = (): void => this.setState({ definition: null });
 
   render() {
     const { counts, foundCounts, minLength, maxLength = 0 } = this.props;
@@ -149,12 +197,22 @@ export class WordStats extends Component<Props, State> {
     }
 
     const chip = (word: string) => (
-      <span class={foundSet.has(word) ? "found__word" : "found__word found__word--missing"} key={word}>
+      <button
+        type="button"
+        class={
+          foundSet.has(word)
+            ? "found__word"
+            : "found__word found__word--missing"
+        }
+        key={word}
+        title="Tap for the definition"
+        onClick={() => void this.define(word)}
+      >
         {word}
         {marksOf?.(word).map((kind) => (
           <BadgeIcon kind={kind} key={kind} />
         ))}
-      </span>
+      </button>
     );
 
     return (
@@ -177,7 +235,36 @@ export class WordStats extends Component<Props, State> {
         </div>
 
         <div class="wordstats__list">{shown.map((word) => chip(word))}</div>
+
+        {this.state.definition && this.renderDefinition()}
       </>
+    );
+  }
+
+  /** The popup with a word's brief definition. */
+  private renderDefinition() {
+    const def = this.state.definition;
+    if (!def) return null;
+    return (
+      <Modal title={def.word} onClose={this.closeDefinition}>
+        {def.loading ? (
+          <p class="muted">Looking up…</p>
+        ) : def.error ? (
+          <p class="error">{def.error}</p>
+        ) : def.definitions.length === 0 ? (
+          <p class="muted">No definition found.</p>
+        ) : (
+          <ol class="defs">
+            {def.definitions.map((entry, index) => (
+              <li class="defs__item" key={index}>
+                {entry.partOfSpeech && <span class="defs__pos">{entry.partOfSpeech}</span>}
+                <span class="defs__text">{entry.definition}</span>
+                {entry.example && <span class="defs__example">“{entry.example}”</span>}
+              </li>
+            ))}
+          </ol>
+        )}
+      </Modal>
     );
   }
 }

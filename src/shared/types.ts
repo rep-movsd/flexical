@@ -155,6 +155,19 @@ export interface FlaggedWord {
   createdAt: number;
 }
 
+/** One brief sense of a word, from the public dictionary lookup. */
+export interface Definition {
+  partOfSpeech: string;
+  definition: string;
+  example?: string;
+}
+
+/** The result of looking a word up in the dictionary. */
+export interface DefineResult {
+  word: string;
+  definitions: Definition[];
+}
+
 export interface ApiError {
   error: string;
   message?: string;

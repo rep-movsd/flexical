@@ -12,6 +12,7 @@ import { leaderboardRoutes } from "./routes/leaderboard";
 import { userRoutes } from "./routes/users";
 import { wordRoutes } from "./routes/words";
 import { feedbackRoutes } from "./routes/feedback";
+import { defineRoutes } from "./routes/define";
 
 const app = new Hono<AppEnv>();
 
@@ -27,6 +28,7 @@ app.route("/api/leaderboard", leaderboardRoutes);
 app.route("/api/users", userRoutes);
 app.route("/api/words", wordRoutes);
 app.route("/api/feedback", feedbackRoutes);
+app.route("/api/define", defineRoutes);
 
 // Example of a protected route — useful as a template for future endpoints.
 app.get("/api/profile", requireUser, (c) => c.json({ user: c.get("user") }));
