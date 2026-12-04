@@ -4,6 +4,7 @@ import type {
   ApiError,
   Board,
   DefineResult,
+  FeedbackEntry,
   FlaggedWord,
   GameLeaderboardResponse,
   GameResponse,
@@ -163,5 +164,28 @@ export class Api {
       device,
       message,
     });
+  }
+
+  /** List every feedback message (admins only). */
+  async listFeedback(): Promise<FeedbackEntry[]> {
+    const { feedback } = await this.request<{ feedback: FeedbackEntry[] }>(
+      "GET",
+      "/api/feedback/admin",
+    );
+    return feedback;
+  }
+
+  /** Delete one feedback message (admins only). */
+  deleteFeedback(id: string): Promise<{ ok: true }> {
+    return this.request<{ ok: true }>("DELETE", `/api/feedback/admin/${encodeURIComponent(id)}`);
+  }
+
+  /** Delete every feedback message (admins only); returns how many were removed. */
+  async clearFeedback(): Promise<number> {
+    const { cleared } = await this.request<{ ok: true; cleared: number }>(
+      "DELETE",
+      "/api/feedback/admin",
+    );
+    return cleared;
   }
 }

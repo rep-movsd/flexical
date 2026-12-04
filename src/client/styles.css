@@ -1162,6 +1162,55 @@ button.found__word:active {
   padding: 3px 12px;
 }
 
+/* Admin feedback review pane. */
+.fbadmin__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fbadmin__confirm {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.fbadmin {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.fbadmin__row {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev-2);
+}
+
+.fbadmin__msg {
+  margin: 0 0 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.fbadmin__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.78rem;
+}
+
+.fbadmin__meta .iconbtn {
+  width: 28px;
+  height: 28px;
+}
+
 /* Anonymous feedback box. */
 .feedback__input {
   width: 100%;

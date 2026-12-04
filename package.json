@@ -17,6 +17,7 @@
     "db:reset:games:local": "wrangler d1 execute flexical --local --file src/server/db/reset-games.sql",
     "db:reset:games:remote": "wrangler d1 execute flexical --remote --file src/server/db/reset-games.sql",
     "db:set-tester": "bash scripts/set-tester.sh",
+    "db:set-admin": "bash scripts/set-admin.sh",
     "db:reset:local": "rm -rf .wrangler/state/v3/d1 && wrangler d1 migrations apply flexical --local"
   },
   "dependencies": {

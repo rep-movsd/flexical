@@ -168,6 +168,13 @@ export interface DefineResult {
   definitions: Definition[];
 }
 
+/** One anonymous feedback message, as seen by an admin. */
+export interface FeedbackEntry {
+  id: string;
+  message: string;
+  createdAt: number;
+}
+
 export interface ApiError {
   error: string;
   message?: string;

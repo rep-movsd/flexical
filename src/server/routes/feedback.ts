@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../env";
+import { hasRole, ROLES } from "../../shared/roles";
 
 export const feedbackRoutes = new Hono<AppEnv>();
 
@@ -9,6 +10,8 @@ const MAX_LEN = 200;
 const MAX_PER_DEVICE = 4;
 /** Longest device id we accept (defensive). */
 const MAX_DEVICE_LEN = 64;
+/** Most messages an admin list will return at once. */
+const ADMIN_LIMIT = 500;
 
 async function countForDevice(db: D1Database, device: string): Promise<number> {
   const row = await db
@@ -56,4 +59,43 @@ feedbackRoutes.post("/", async (c) => {
     .run();
 
   return c.json({ ok: true, remaining: Math.max(0, MAX_PER_DEVICE - count - 1) });
+});
+
+// --- Admin -----------------------------------------------------------------
+// Reviewing and clearing feedback needs the admin role (bit 1).
+
+/** Every feedback message, newest first. Admins only. */
+feedbackRoutes.get("/admin", async (c) => {
+  const user = c.get("user");
+  if (!user || !hasRole(user.roles, ROLES.admin)) {
+    return c.json({ error: "forbidden", message: "Admins only." }, 403);
+  }
+  const { results } = await c.env.DB.prepare(
+    "SELECT id, message, created_at FROM feedback ORDER BY created_at DESC LIMIT ?",
+  )
+    .bind(ADMIN_LIMIT)
+    .all<{ id: string; message: string; created_at: number }>();
+  return c.json({
+    feedback: results.map((r) => ({ id: r.id, message: r.message, createdAt: r.created_at })),
+  });
+});
+
+/** Delete one feedback message. Admins only. */
+feedbackRoutes.delete("/admin/:id", async (c) => {
+  const user = c.get("user");
+  if (!user || !hasRole(user.roles, ROLES.admin)) {
+    return c.json({ error: "forbidden", message: "Admins only." }, 403);
+  }
+  await c.env.DB.prepare("DELETE FROM feedback WHERE id = ?").bind(c.req.param("id")).run();
+  return c.json({ ok: true });
+});
+
+/** Delete every feedback message. Admins only. */
+feedbackRoutes.delete("/admin", async (c) => {
+  const user = c.get("user");
+  if (!user || !hasRole(user.roles, ROLES.admin)) {
+    return c.json({ error: "forbidden", message: "Admins only." }, 403);
+  }
+  const result = await c.env.DB.prepare("DELETE FROM feedback").run();
+  return c.json({ ok: true, cleared: result.meta.changes ?? 0 });
 });
