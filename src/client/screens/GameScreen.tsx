@@ -14,6 +14,7 @@ import { Icon } from "../components/icons";
 import { Timer } from "../components/Timer";
 import { HareOverlay } from "../components/HareOverlay";
 import { Modal } from "../components/Modal";
+import { DefinitionModal } from "../components/DefinitionModal";
 import { MobileDrawer } from "../components/MobileDrawer";
 
 /** The timed attempt lasts three minutes. */
@@ -66,6 +67,8 @@ interface State {
   drawerOpen: boolean;
   /** True while a flagged word is flashing before it clears. */
   flagging: boolean;
+  /** The word whose dictionary definition popup is open, if any. */
+  definition: string | null;
 }
 
 const EMPTY_BADGE_WORDS: BadgeWords = { sun: null, star: null };
@@ -89,6 +92,7 @@ const EMPTY: State = {
   revealedMissing: null,
   drawerOpen: false,
   flagging: false,
+  definition: null,
 };
 
 /** Badge marks for one word, given what we know about the seed. */
@@ -391,6 +395,16 @@ export class GameScreen extends Component<Props, State> {
       });
     }
   };
+
+  // --- Definition popup ------------------------------------------------------
+
+  /** Open the dictionary popup for a word (the last accepted word is tappable). */
+  private openDefinition = (word: string): void => {
+    buzz();
+    this.setState({ definition: word });
+  };
+
+  private closeDefinition = (): void => this.setState({ definition: null });
 
   // --- Play ------------------------------------------------------------------
 
@@ -722,18 +736,32 @@ export class GameScreen extends Component<Props, State> {
 
           {!locked && (
             <div class="mgame__word">
-              <span
-                class={
-                  "mgame__draft" +
-                  (rowTone ? ` mgame__draft--${rowTone}` : "") +
-                  (flagging ? " mgame__draft--flagging" : "")
-                }
-              >
-                {rowWord}
-                {!draft && message?.tone === "ok" && message.points ? (
-                  <span class="mgame__pts"> +{message.points}</span>
-                ) : null}
-              </span>
+              {!draft && message?.tone === "ok" ? (
+                <button
+                  type="button"
+                  class={cx(
+                    "mgame__draft",
+                    "mgame__draft--ok",
+                    "mgame__draft--tappable",
+                    flagging && "mgame__draft--flagging",
+                  )}
+                  title="Tap for the definition"
+                  onClick={() => this.openDefinition(message.word)}
+                >
+                  {message.word}
+                  {message.points ? <span class="mgame__pts"> +{message.points}</span> : null}
+                </button>
+              ) : (
+                <span
+                  class={
+                    "mgame__draft" +
+                    (rowTone ? ` mgame__draft--${rowTone}` : "") +
+                    (flagging ? " mgame__draft--flagging" : "")
+                  }
+                >
+                  {rowWord}
+                </span>
+              )}
               {draft && !disabled && (
                 <button
                   type="button"
@@ -768,6 +796,10 @@ export class GameScreen extends Component<Props, State> {
           onCheat={!start && !locked ? this.startCheat : undefined}
           onLocked={() => this.setState({ locked: true, draft: "" })}
         />
+
+        {this.state.definition && (
+          <DefinitionModal word={this.state.definition} onClose={this.closeDefinition} />
+        )}
 
         {this.renderOverlays()}
       </>

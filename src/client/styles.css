@@ -1311,6 +1311,19 @@ button.found__word:active {
   white-space: nowrap;
 }
 
+/* The last accepted word is tappable for its definition: strip the button chrome. */
+.mgame__draft--tappable {
+  appearance: none;
+  font-family: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
 /* Result colors: accepted / already found / invalid. */
 .mgame__draft--ok {
   color: var(--accent-2);

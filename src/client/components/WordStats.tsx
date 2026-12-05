@@ -1,11 +1,10 @@
 import { Component } from "preact";
-import { AppContext, type AppContextValue } from "../context";
-import type { AnswerCount, BadgeKind, Definition } from "../../shared/types";
+import type { AnswerCount, BadgeKind } from "../../shared/types";
 import { buzz } from "../haptics";
 import { cx } from "../cx";
 import { BadgeIcon } from "./BadgeIcons";
+import { DefinitionModal } from "./DefinitionModal";
 import { Icon } from "./icons";
-import { Modal } from "./Modal";
 
 /** How the word list is ordered. */
 export type WordSort = "order" | "length";
@@ -35,20 +34,12 @@ interface Props {
   hiddenHint?: string;
 }
 
-/** A word whose definition is being shown (or fetched). */
-interface DefinitionView {
-  word: string;
-  loading: boolean;
-  definitions: Definition[];
-  error: string | null;
-}
-
 interface State {
   /** Selected length filter (null = all lengths). */
   filter: number | null;
   sort: WordSort;
-  /** The word definition popup, when open. */
-  definition: DefinitionView | null;
+  /** The word whose definition popup is open, if any. */
+  definition: string | null;
 }
 
 /**
@@ -59,17 +50,7 @@ interface State {
  * word list hidden behind a reveal button).
  */
 export class WordStats extends Component<Props, State> {
-  static contextType = AppContext;
-
   state: State = { filter: null, sort: "order", definition: null };
-
-  private alive = true;
-  /** Bumped on each lookup so a slower earlier response can't overwrite a newer one. */
-  private defineSeq = 0;
-
-  componentWillUnmount(): void {
-    this.alive = false;
-  }
 
   private toggleFilter = (length: number): void => {
     this.setState((prev) => ({ filter: prev.filter === length ? null : length }));
@@ -80,28 +61,11 @@ export class WordStats extends Component<Props, State> {
   };
 
   /** Look a word up and open the definition popup. */
-  private define = async (word: string): Promise<void> => {
+  private define = (word: string): void => {
     // Ignore a repeat tap on the word already shown.
-    if (this.state.definition?.word === word && !this.state.definition.error) return;
+    if (this.state.definition === word) return;
     buzz();
-    const seq = ++this.defineSeq;
-    this.setState({ definition: { word, loading: true, definitions: [], error: null } });
-    const { api } = this.context as AppContextValue;
-    try {
-      const result = await api.define(word);
-      if (!this.alive || seq !== this.defineSeq) return;
-      this.setState({ definition: { word, loading: false, definitions: result.definitions, error: null } });
-    } catch (error) {
-      if (!this.alive || seq !== this.defineSeq) return;
-      this.setState({
-        definition: {
-          word,
-          loading: false,
-          definitions: [],
-          error: error instanceof Error ? error.message : "Could not look that up.",
-        },
-      });
-    }
+    this.setState({ definition: word });
   };
 
   private closeDefinition = (): void => this.setState({ definition: null });
@@ -240,35 +204,10 @@ export class WordStats extends Component<Props, State> {
 
         <div class="wordstats__list">{shown.map((word) => chip(word))}</div>
 
-        {this.state.definition && this.renderDefinition()}
-      </>
-    );
-  }
-
-  /** The popup with a word's brief definition. */
-  private renderDefinition() {
-    const def = this.state.definition;
-    if (!def) return null;
-    return (
-      <Modal title={def.word} onClose={this.closeDefinition}>
-        {def.loading ? (
-          <p class="muted">Looking up…</p>
-        ) : def.error ? (
-          <p class="error">{def.error}</p>
-        ) : def.definitions.length === 0 ? (
-          <p class="muted">No definition found.</p>
-        ) : (
-          <ol class="defs">
-            {def.definitions.map((entry, index) => (
-              <li class="defs__item" key={index}>
-                {entry.partOfSpeech && <span class="defs__pos">{entry.partOfSpeech}</span>}
-                <span class="defs__text">{entry.definition}</span>
-                {entry.example && <span class="defs__example">“{entry.example}”</span>}
-              </li>
-            ))}
-          </ol>
+        {this.state.definition && (
+          <DefinitionModal word={this.state.definition} onClose={this.closeDefinition} />
         )}
-      </Modal>
+      </>
     );
   }
 }
