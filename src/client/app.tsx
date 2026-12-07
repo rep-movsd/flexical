@@ -8,6 +8,7 @@ import { APP_BUILD, APP_VERSION } from "./version";
 import { Shell } from "./components/Shell";
 import { GameScreen } from "./screens/GameScreen";
 import { ArchiveScreen } from "./screens/ArchiveScreen";
+import { CalendarScreen } from "./screens/CalendarScreen";
 import { LeaderboardScreen } from "./screens/LeaderboardScreen";
 import { OpponentsScreen } from "./screens/OpponentsScreen";
 import { AuthScreen } from "./screens/AuthScreen";
@@ -77,6 +78,7 @@ export class App extends Component<{}, State> {
             <Route path="/play/:date" component={GameScreen} />
             <Route path="/archive" component={ArchiveScreen} />
             <Route path="/archive/:date" component={ArchiveScreen} />
+            <Route path="/calendar" component={CalendarScreen} />
             <Route path="/leaderboard" component={LeaderboardScreen} />
             <Route path="/opponents" component={OpponentsScreen} />
             <Route path="/signin" component={AuthScreen} />

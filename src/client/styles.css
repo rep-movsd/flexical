@@ -5,7 +5,7 @@
    Sections, in order: shell/navigation · panels & pages · game layout ·
    buttons · flash/result · badges · found words · word stats · forms ·
    leaderboard · archive · profile · compact phone layout · modal · opponents ·
-   mobile app layout · bottom drawer · drawer panels. */
+   mobile app layout · bottom drawer · drawer panels · calendar. */
 /* Self-hosted Roboto (latin) — a clean, readable sans. */
 @font-face {
   font-family: "Roboto";
@@ -1061,13 +1061,7 @@ button.found__word:active {
   background: rgba(18, 18, 28, 0.9);
 }
 
-/* The date doubles as a button that opens the native date picker. */
-.mtopbar__date {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-
+/* The date doubles as a button that opens the calendar. */
 .mtopbar__datebtn {
   padding: 0;
   border: none;
@@ -1077,19 +1071,6 @@ button.found__word:active {
   font-size: 1.1rem;
   font-weight: 700;
   cursor: pointer;
-}
-
-/* Hidden real input; the button opens it via showPicker(). */
-.mtopbar__dateinput {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  border: none;
-  opacity: 0;
-  pointer-events: none;
 }
 
 .mtopbar__btn {
@@ -1545,4 +1526,170 @@ button.found__word:active {
   flex: 0 0 auto;
   overflow: visible;
   border: none;
+}
+
+/* ---------- Calendar ---------- */
+
+/* A full-area month grid: the toolbar and weekdays are fixed, the grid flexes
+   to fill the rest of the viewport. */
+.cal {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 0;
+}
+
+.cal__head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cal__month {
+  flex: 1;
+  text-align: center;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.cal__nav {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.cal__nav:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* The arrow icon points left; flip it for "next". */
+.cal__nav--next .icon {
+  transform: scaleX(-1);
+}
+
+.cal__actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cal__legend {
+  margin-left: auto;
+  font-size: 0.66rem;
+  text-align: right;
+}
+
+.cal__weekdays,
+.cal__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.cal__weekdays {
+  flex: 0 0 auto;
+}
+
+.cal__wd {
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+
+.cal__grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-auto-rows: 1fr;
+}
+
+.cal__day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 0;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cal__day:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.cal__day--empty {
+  border: 0;
+  background: none;
+  pointer-events: none;
+}
+
+.cal__day--out {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.cal__day--today {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.cal__day--last {
+  border-color: var(--accent-2);
+  box-shadow: inset 0 0 0 2px var(--accent-2);
+}
+
+.cal__day--today.cal__day--last {
+  border-color: var(--accent);
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    inset 0 0 0 4px var(--accent-2);
+}
+
+.cal__num {
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.cal__mark {
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+/* Toughness: fewer answers = tougher = brighter. */
+.cal__day--tough-1 {
+  background: color-mix(in srgb, var(--sun) 52%, var(--bg-elev));
+}
+
+.cal__day--tough-2 {
+  background: color-mix(in srgb, var(--sun) 36%, var(--bg-elev));
+}
+
+.cal__day--tough-3 {
+  background: color-mix(in srgb, var(--sun) 22%, var(--bg-elev));
+}
+
+.cal__day--tough-4 {
+  background: color-mix(in srgb, var(--sun) 11%, var(--bg-elev));
 }

@@ -62,7 +62,10 @@ that game for you.
 Boards: **Archive** (`/archive/:date`) shows a date's top 10 (+ your row) with a
 peek modal; **Leaderboard** (`/leaderboard`) is the all-time totals board
 (sortable by points/games/avg); **Opponents** (`/opponents`) looks up one
-player's daily scores.
+player's daily scores; **Calendar** (`/calendar`) is a full-area month grid —
+🐢/👑 on played days, tougher games (fewer answers) shaded brighter, the
+last-played day ringed. It's reached from the top-bar date button and backed by
+`GET /api/calendar?month=YYYY-MM`.
 
 ## Key invariants & gotchas
 

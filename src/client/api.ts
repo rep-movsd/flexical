@@ -3,6 +3,7 @@ import type {
   AllTimeSort,
   ApiError,
   Board,
+  CalendarResponse,
   DefineResult,
   FeedbackEntry,
   FlaggedWord,
@@ -149,6 +150,16 @@ export class Api {
     return this.request<OpponentResponse>(
       "GET",
       `/api/users/${encodeURIComponent(username)}/scores`,
+      undefined,
+      signal,
+    );
+  }
+
+  /** A month of calendar data (answer totals + the viewer's runs). */
+  getCalendar(month: string, signal?: AbortSignal): Promise<CalendarResponse> {
+    return this.request<CalendarResponse>(
+      "GET",
+      `/api/calendar?month=${encodeURIComponent(month)}`,
       undefined,
       signal,
     );

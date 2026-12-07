@@ -395,3 +395,54 @@ export async function checkRateLimit(
     .run();
   return true;
 }
+
+export interface GameCountRow {
+  id: string;
+  answer_counts_json: string;
+}
+
+/** Games whose id (a date) falls in [from, to], with their precomputed counts. */
+export async function gamesInRange(
+  db: D1Database,
+  from: string,
+  to: string,
+): Promise<GameCountRow[]> {
+  const { results } = await db
+    .prepare("SELECT id, answer_counts_json FROM games WHERE id >= ? AND id <= ?")
+    .bind(from, to)
+    .all<GameCountRow>();
+  return results;
+}
+
+export interface PlayRangeRow {
+  game_id: string;
+  score: number;
+  words_found: number;
+  hare_played: number;
+}
+
+/** A player's runs whose game id (a date) falls in [from, to]. */
+export async function playsInRange(
+  db: D1Database,
+  userId: string,
+  from: string,
+  to: string,
+): Promise<PlayRangeRow[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT game_id, score, words_found, hare_played
+       FROM plays WHERE user_id = ? AND game_id >= ? AND game_id <= ?`,
+    )
+    .bind(userId, from, to)
+    .all<PlayRangeRow>();
+  return results;
+}
+
+/** The most recent date a player has a run for, or null. */
+export async function latestPlayDate(db: D1Database, userId: string): Promise<string | null> {
+  const row = await db
+    .prepare("SELECT MAX(game_id) AS date FROM plays WHERE user_id = ?")
+    .bind(userId)
+    .first<{ date: string | null }>();
+  return row?.date ?? null;
+}

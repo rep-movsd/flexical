@@ -175,6 +175,38 @@ export interface FeedbackEntry {
   createdAt: number;
 }
 
+/** The viewer's run on one calendar day. */
+export interface CalendarPlay {
+  score: number;
+  wordsFound: number;
+  harePlayed: boolean;
+  /** Found every answer for that day. */
+  crown: boolean;
+}
+
+/** One day shown in the calendar: its answer total (toughness) and any run. */
+export interface CalendarDay {
+  /** YYYY-MM-DD. */
+  date: string;
+  /** Total valid answers for the day's game (fewer = tougher). */
+  total: number;
+  /** The viewer's run, or null if they didn't play. */
+  play: CalendarPlay | null;
+}
+
+/** A month of calendar data for the viewer. */
+export interface CalendarResponse {
+  /** The requested month, YYYY-MM. */
+  month: string;
+  /** Earliest playable date. */
+  minDate: string;
+  /** Latest playable date (today). */
+  maxDate: string;
+  /** The viewer's most recent played date, if any. */
+  lastPlayed: string | null;
+  days: CalendarDay[];
+}
+
 export interface ApiError {
   error: string;
   message?: string;
