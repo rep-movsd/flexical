@@ -13,10 +13,14 @@ import {
   type AnswerCount,
 } from "../../shared/engine";
 import { dayAfter, monthOf } from "../../shared/calendar";
+import { rateLimit } from "../rate-limit";
 import { gamesInRange, latestPlayDate, playsInRange } from "../db/repo";
 import type { CalendarDay, CalendarResponse } from "../../shared/types";
 
 export const calendarRoutes = new Hono<AppEnv>();
+
+// Ungenerated days trigger a dictionary scan per day, so cap the frequency.
+const calendarLimit = rateLimit({ scope: "calendar", limit: 60, windowMs: 60_000 });
 
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -32,7 +36,7 @@ function monthEnd(month: string): string {
  * (how tough it is) and the viewer's run, plus their most recent played date.
  * Totals for days with no stored game are computed on the fly (read-only).
  */
-calendarRoutes.get("/", async (c) => {
+calendarRoutes.get("/", calendarLimit, async (c) => {
   const today = gameDate();
   const requested = c.req.query("month") ?? monthOf(today);
   const month = MONTH_RE.test(requested) ? requested : monthOf(today);

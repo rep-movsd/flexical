@@ -6,6 +6,8 @@ import type { PublicUser } from "../../shared/types";
 export const SESSION_COOKIE = "fx_session";
 /** How long a session stays valid. */
 export const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 30; // 30 days
+/** Most concurrent sessions we keep per user. */
+const MAX_SESSIONS_PER_USER = 5;
 
 interface SessionUserRow {
   id: string;
@@ -27,6 +29,18 @@ export async function createSession(
       "INSERT INTO sessions (id, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
     )
     .bind(id, userId, now, expiresAt)
+    .run();
+  // Opportunistic housekeeping: drop expired sessions, then cap how many this
+  // user keeps so an attacker can't grow their session list without bound.
+  await db.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(now).run();
+  await db
+    .prepare(
+      `DELETE FROM sessions
+       WHERE user_id = ? AND id NOT IN (
+         SELECT id FROM sessions WHERE user_id = ? ORDER BY created_at DESC LIMIT ?
+       )`,
+    )
+    .bind(userId, userId, MAX_SESSIONS_PER_USER)
     .run();
   return { id, expiresAt };
 }

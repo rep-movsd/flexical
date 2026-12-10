@@ -5,6 +5,7 @@ import { click, beep, alreadyFound, success, shuffleSound, paper } from "../soun
 import { buzz } from "../haptics";
 import { hasRole, ROLES } from "../../shared/roles";
 import { MIN_WORD_LENGTH, pointsForLength } from "../../shared/engine/scoring";
+import { HARE_MS } from "../../shared/engine/hare";
 import { isBuildable, toLetterSet } from "../../shared/engine/letters";
 import type { BadgeKind, BadgeWords, GameView } from "../../shared/types";
 import type { FoundWord } from "../found";
@@ -16,9 +17,6 @@ import { HareOverlay } from "../components/HareOverlay";
 import { Modal } from "../components/Modal";
 import { DefinitionModal } from "../components/DefinitionModal";
 import { MobileDrawer } from "../components/MobileDrawer";
-
-/** The timed attempt lasts three minutes. */
-const HARE_MS = 3 * 60 * 1000;
 
 /** ok = accepted, warn = already found, err = invalid. */
 type MsgTone = "ok" | "warn" | "err";

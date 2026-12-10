@@ -11,6 +11,7 @@ import {
   computeBadges,
   computeK,
   countWordsByLength,
+  hareBoundary,
   listAnswers,
   MIN_WORD_LENGTH,
   scoreWords,
@@ -51,6 +52,9 @@ function parseBoard(value: string | undefined): Board {
 const saveLimit = rateLimit({ scope: "games:save", limit: 1, windowMs: 1000 });
 const peekLimit = rateLimit({ scope: "games:peek", limit: 1, windowMs: 1000 });
 const revealLimit = rateLimit({ scope: "games:reveal", limit: 1, windowMs: 1000 });
+
+/** Most words we'll accept in one save (a rack can't produce much more). */
+const MAX_WORDS = 1000;
 
 function gameView(game: GameRow) {
   return {
@@ -150,6 +154,10 @@ gameRoutes.post("/:id/words", saveLimit, async (c) => {
 
   const body = await c.req.json().catch(() => null);
   const raw: unknown[] = Array.isArray(body?.words) ? body.words : [];
+  // Bound the per-request work: a real rack yields at most a few hundred words.
+  if (raw.length > MAX_WORDS) {
+    return c.json({ error: "too_many_words", message: `Send at most ${MAX_WORDS} words.` }, 400);
+  }
   const submitted = raw.filter((word): word is string => typeof word === "string");
   const hareCountRaw =
     typeof body?.hareCount === "number" && Number.isFinite(body.hareCount)
@@ -180,10 +188,21 @@ gameRoutes.post("/:id/words", saveLimit, async (c) => {
     words = merged;
     score = scoreWords(merged, k);
 
-    const prevCount = existing?.hare_count ?? 0;
-    const prevPlayed = existing?.hare_played ?? 0;
-    harePlayed = hareCountRaw !== null || prevPlayed === 1 ? 1 : 0;
-    hareCount = Math.min(hareCountRaw ?? prevCount, merged.length);
+    // Hare boundary. The timer is client-side, so the server bounds it with its
+    // own clock: the run starts on the first timed save, and the boundary may
+    // only grow while that 3-minute window is open. Late, repeated bumps are
+    // ignored, so words submitted long after can't inflate the hare score.
+    const now = Date.now();
+    const boundary = hareBoundary({
+      raw: hareCountRaw,
+      total: merged.length,
+      prevCount: existing?.hare_count ?? 0,
+      prevPlayed: existing?.hare_played ?? 0,
+      prevStartedAt: existing?.hare_started_at ?? 0,
+      now,
+    });
+    hareCount = boundary.count;
+    harePlayed = boundary.played;
     hareScore = hareCount > 0 ? scoreWords(merged.slice(0, hareCount), k) : 0;
 
     await upsertPlay(db, {
@@ -195,7 +214,8 @@ gameRoutes.post("/:id/words", saveLimit, async (c) => {
       hare_count: hareCount,
       hare_score: hareScore,
       hare_played: harePlayed,
-      finished_at: Date.now(),
+      hare_started_at: boundary.startedAt,
+      finished_at: now,
     });
     persisted = true;
   }

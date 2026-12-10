@@ -90,12 +90,18 @@ last-played day ringed. It's reached from the top-bar date button and backed by
   find order (the reader tolerates the old `[{word,t}]` shape). No timestamps.
 - **Saves are debounced** (≈1s) and flushed on page hide. Writes are the scaling
   pressure point — see the README/PR notes; batch, don't write per keystroke.
-- **Mutating endpoints are rate limited.** `POST /api/games/:id/{words,peek,reveal}`
-  allow one request per second per caller — the signed-in user, else the client
-  IP — via `rateLimit()` in `src/server/rate-limit.ts` (fixed window, D1-backed
-  through `checkRateLimit` in `repo.ts`). The client's ~1s save debounce means
-  normal play never trips it; rejected requests only read, so a flood can't
-  amplify writes.
+- **Endpoints are rate limited.** `rateLimit()` (`src/server/rate-limit.ts`,
+  fixed window, D1-backed via `checkRateLimit` in `repo.ts`) guards the game
+  writes (1/s), the auth routes, feedback, define, calendar and users lookups.
+  It keys on the signed-in user, else `CF-Connecting-IP` (**not**
+  `X-Forwarded-For`, which is client-controlled); `consumeRateLimit()` handles
+  body-derived keys (e.g. a per-username login cap). Rejected requests only
+  read, so a flood can't amplify writes. The client's ~1s save debounce means
+  normal play never trips the game limits.
+- **The hare window is server-bounded.** `plays.hare_started_at` records the
+  server time of the first timed save; the boundary may only grow while the
+  three-minute window is open (`hareBoundary` in `src/shared/engine/hare.ts`),
+  so a late save can't claim every word was timed. `upsertPlay` persists it.
 - **Peek locking is off during testing.** `REVEAL_LOCKS` in `src/server/config.ts`
   is `false`, so peeking returns words without recording a lock. Flip it (with a
   fresh DB) before launch.

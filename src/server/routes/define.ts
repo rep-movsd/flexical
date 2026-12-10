@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../env";
 import type { Definition } from "../../shared/types";
+import { rateLimit } from "../rate-limit";
 
 export const defineRoutes = new Hono<AppEnv>();
 
@@ -9,6 +10,10 @@ const UPSTREAM = "https://api.dictionaryapi.dev/api/v2/entries/en";
 
 /** How many senses to return — enough to be useful, short enough to read. */
 const MAX_DEFINITIONS = 4;
+
+// This proxies a third-party service, so it's an amplification target: cap how
+// often one caller can fan out, and don't hold the request open too long.
+const defineLimit = rateLimit({ scope: "define", limit: 30, windowMs: 60_000 });
 
 interface UpstreamEntry {
   meanings?: {
@@ -22,7 +27,7 @@ interface UpstreamEntry {
  * Proxied through the Worker so the client needs no CORS/key handling, and
  * cached at the edge for a day.
  */
-defineRoutes.get("/", async (c) => {
+defineRoutes.get("/", defineLimit, async (c) => {
   const word = (c.req.query("word") ?? "").trim().toLowerCase();
   if (!/^[a-z]{2,32}$/.test(word)) {
     return c.json({ error: "bad_word", message: "Enter a single word." }, 400);
@@ -32,7 +37,7 @@ defineRoutes.get("/", async (c) => {
   try {
     response = await fetch(`${UPSTREAM}/${encodeURIComponent(word)}`, {
       cf: { cacheTtl: 86400, cacheEverything: true },
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(3000),
     });
   } catch {
     return c.json({ error: "upstream", message: "Could not look that up." }, 502);

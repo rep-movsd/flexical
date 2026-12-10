@@ -54,6 +54,18 @@ export async function hashPassword(password: string): Promise<StoredPassword> {
   return { salt: toBase64(salt), hash: toBase64(hash), iterations: ITERATIONS };
 }
 
+/** A fixed throwaway salt, used only to make unknown-user logins cost the same. */
+const DUMMY_SALT = new Uint8Array(SALT_BYTES);
+
+/**
+ * Run one PBKDF2 derivation for a password we won't check, so that a login for
+ * an unknown username costs the same as one for a known username. Without this,
+ * response timing leaks whether an account exists.
+ */
+export async function verifyDummy(password: string): Promise<void> {
+  await derive(password, DUMMY_SALT, ITERATIONS);
+}
+
 /** Constant-time comparison so verification time does not leak the hash. */
 export async function verifyPassword(
   password: string,

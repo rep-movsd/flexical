@@ -38,10 +38,8 @@ app.get("/api/profile", requireUser, (c) => c.json({ user: c.get("user") }));
 app.notFound((c) => c.json({ error: "not_found" }, 404));
 app.onError((err, c) => {
   console.error(err);
-  const message = /no such table/i.test(String((err as Error)?.message))
-    ? "Database not initialised. Run: npm run db:migrate:local"
-    : undefined;
-  return c.json({ error: "internal_error", message }, 500);
+  // Don't leak internal detail (e.g. migration hints) to clients.
+  return c.json({ error: "internal_error" }, 500);
 });
 
 export default app;

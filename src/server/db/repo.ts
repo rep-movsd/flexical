@@ -24,6 +24,8 @@ export interface PlayRow {
   hare_count: number;
   hare_score: number;
   hare_played: number;
+  /** Server time of the first timed save (0 = no timed run recorded). */
+  hare_started_at: number;
   finished_at: number;
 }
 
@@ -98,8 +100,8 @@ export async function upsertPlay(db: D1Database, play: PlayRow): Promise<void> {
     .prepare(
       `INSERT INTO plays
          (user_id, game_id, words_json, score, words_found,
-          hare_count, hare_score, hare_played, duration_ms, finished_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+          hare_count, hare_score, hare_played, hare_started_at, duration_ms, finished_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
        ON CONFLICT(user_id, game_id) DO UPDATE SET
          words_json = excluded.words_json,
          score = excluded.score,
@@ -107,6 +109,7 @@ export async function upsertPlay(db: D1Database, play: PlayRow): Promise<void> {
          hare_count = excluded.hare_count,
          hare_score = excluded.hare_score,
          hare_played = excluded.hare_played,
+         hare_started_at = excluded.hare_started_at,
          finished_at = excluded.finished_at`,
     )
     .bind(
@@ -118,6 +121,7 @@ export async function upsertPlay(db: D1Database, play: PlayRow): Promise<void> {
       play.hare_count,
       play.hare_score,
       play.hare_played,
+      play.hare_started_at,
       play.finished_at,
     )
     .run();

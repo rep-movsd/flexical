@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../env";
 import { hasRole, ROLES } from "../../shared/roles";
+import { rateLimit } from "../rate-limit";
 
 export const feedbackRoutes = new Hono<AppEnv>();
 
@@ -12,6 +13,10 @@ const MAX_PER_DEVICE = 4;
 const MAX_DEVICE_LEN = 64;
 /** Most messages an admin list will return at once. */
 const ADMIN_LIMIT = 500;
+
+// The per-device cap is a UX limit (device ids are client-supplied), so also
+// throttle writes by caller.
+const feedbackLimit = rateLimit({ scope: "feedback", limit: 5, windowMs: 60_000 });
 
 async function countForDevice(db: D1Database, device: string): Promise<number> {
   const row = await db
@@ -32,7 +37,7 @@ feedbackRoutes.get("/", async (c) => {
 });
 
 /** Store one anonymous message. */
-feedbackRoutes.post("/", async (c) => {
+feedbackRoutes.post("/", feedbackLimit, async (c) => {
   const body = await c.req.json().catch(() => null);
   const device = typeof body?.device === "string" ? body.device.trim() : "";
   const message = typeof body?.message === "string" ? body.message.trim() : "";

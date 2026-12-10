@@ -2,11 +2,18 @@ import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { Context } from "hono";
 import type { AppEnv } from "../env";
-import { hashPassword, verifyPassword } from "../auth/password";
+import { hashPassword, verifyDummy, verifyPassword } from "../auth/password";
 import { SESSION_COOKIE, createSession, deleteSession } from "../auth/session";
+import { consumeRateLimit, rateLimit } from "../rate-limit";
 import { passwordProblem } from "../../shared/password";
 
 export const authRoutes = new Hono<AppEnv>();
+
+// Throttle the CPU-heavy auth endpoints (each does a PBKDF2 derivation). Login
+// also gets a per-username cap inside the handler, so one account can't be
+// brute-forced from many IPs.
+const registerLimit = rateLimit({ scope: "auth:register", limit: 5, windowMs: 60_000 });
+const loginLimit = rateLimit({ scope: "auth:login", limit: 10, windowMs: 60_000 });
 
 const USERNAME_RE = /^[a-zA-Z0-9_]{3,16}$/;
 
@@ -22,7 +29,7 @@ function setSessionCookie(c: Context<AppEnv>, id: string, expiresAt: number): vo
   });
 }
 
-authRoutes.post("/register", async (c) => {
+authRoutes.post("/register", registerLimit, async (c) => {
   const body = await c.req.json().catch(() => null);
   const username = typeof body?.username === "string" ? body.username.trim() : "";
   const password = typeof body?.password === "string" ? body.password : "";
@@ -66,13 +73,17 @@ authRoutes.post("/register", async (c) => {
   return c.json({ user: { id, username, createdAt: now, roles: 0 } }, 201);
 });
 
-authRoutes.post("/login", async (c) => {
+authRoutes.post("/login", loginLimit, async (c) => {
   const body = await c.req.json().catch(() => null);
   const username = typeof body?.username === "string" ? body.username.trim() : "";
   const password = typeof body?.password === "string" ? body.password : "";
   if (!username || !password) {
     return c.json({ error: "invalid_credentials", message: "Enter a username and password." }, 400);
   }
+
+  // Per-account cap so a distributed attack can't brute-force one username.
+  const blocked = await consumeRateLimit(c, "auth:login:user", username.toLowerCase(), 5, 60_000);
+  if (blocked) return blocked;
 
   const row = await c.env.DB.prepare(
     `SELECT id, username, salt, hash, iterations, created_at, roles
@@ -89,10 +100,18 @@ authRoutes.post("/login", async (c) => {
       roles: number;
     }>();
 
-  // Same response whether the user is unknown or the password is wrong.
-  const ok = row
-    ? await verifyPassword(password, { salt: row.salt, hash: row.hash, iterations: row.iterations })
-    : false;
+  // Same response whether the user is unknown or the password is wrong — and the
+  // same work, so timing can't reveal which.
+  let ok = false;
+  if (row) {
+    ok = await verifyPassword(password, {
+      salt: row.salt,
+      hash: row.hash,
+      iterations: row.iterations,
+    });
+  } else {
+    await verifyDummy(password);
+  }
   if (!row || !ok) {
     return c.json({ error: "invalid_credentials", message: "Wrong username or password." }, 401);
   }
