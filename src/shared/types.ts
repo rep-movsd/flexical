@@ -90,6 +90,8 @@ export interface LeaderboardRow {
   harePlayed: boolean;
   /** Found every answer for the day (on this board's timing). */
   crown: boolean;
+  /** The player has locked this game (peeked their words or revealed). */
+  revealed: boolean;
 }
 
 /** A game board: the top rows plus the viewer's own row if outside the top. */

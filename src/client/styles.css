@@ -979,6 +979,13 @@ button.found__word:active {
   color-scheme: dark;
 }
 
+/* A player who has locked this game (peeked or revealed): a green tick. */
+.board__done {
+  margin-left: 5px;
+  color: var(--accent-2);
+  font-weight: 800;
+}
+
 /* A player's own row on a board, shown below the top 10. */
 .board__me {
   background: rgba(124, 92, 255, 0.12);

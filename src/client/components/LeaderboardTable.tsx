@@ -31,6 +31,15 @@ export class LeaderboardTable extends Component<Props> {
             </span>
           )}
           {row.username}
+          {row.revealed && (
+            <span
+              class="board__done"
+              title="Peeked their words or revealed the answers — game finished"
+              aria-label="Game finished"
+            >
+              ✓
+            </span>
+          )}
         </td>
         <td class="board__num">{row.score}</td>
         <td class="board__badge">

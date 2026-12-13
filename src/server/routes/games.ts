@@ -263,6 +263,7 @@ gameRoutes.get("/:id/leaderboard", async (c) => {
     hareScore: row.hare_score,
     harePlayed: row.hare_played === 1,
     crown: crownFor(row),
+    revealed: row.revealed === 1,
   }));
 
   // The current player, if they have a run that isn't already in the top 10.
@@ -280,6 +281,7 @@ gameRoutes.get("/:id/leaderboard", async (c) => {
         hareScore: ranked.hare_score,
         harePlayed: ranked.hare_played === 1,
         crown: crownFor(ranked),
+        revealed: ranked.revealed === 1,
       };
     }
   }

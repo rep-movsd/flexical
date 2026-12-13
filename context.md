@@ -109,7 +109,9 @@ last-played day ringed. It's reached from the top-bar date button and backed by
   be generated on demand; only future dates are rejected.
 - **Answer counts are precomputed** at game creation into
   `games.answer_counts_json`; backfilled lazily for older games. They power the
-  `found / total` display.
+  `found / total` display. The calendar's per-day totals are cached the same way
+  in the `day_totals` table (migration 0010): a day is computed once, then
+  reused, so a month view doesn't re-scan the dictionary on every load.
 - **Dictionary is 4+ letters, lowercase, purely alphabetical.** It's inlined into
   the Worker (`import ... '?raw'`) and also served at `/words.txt`.
 

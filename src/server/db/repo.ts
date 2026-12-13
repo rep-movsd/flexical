@@ -151,6 +151,8 @@ export interface LeaderboardDbRow {
   hare_count: number;
   words_found: number;
   words_json: string;
+  /** 1 if the player has locked this game (peeked their words or revealed). */
+  revealed: number;
 }
 
 export async function gameLeaderboard(
@@ -166,8 +168,10 @@ export async function gameLeaderboard(
     .prepare(
       `SELECT u.username AS username, p.score AS score, p.hare_score AS hare_score,
               p.hare_played AS hare_played, p.hare_count AS hare_count,
-              p.words_found AS words_found, p.words_json AS words_json
+              p.words_found AS words_found, p.words_json AS words_json,
+              (r.user_id IS NOT NULL) AS revealed
        FROM plays p JOIN users u ON u.id = p.user_id
+       LEFT JOIN reveals r ON r.user_id = p.user_id AND r.game_id = p.game_id
        WHERE p.game_id = ? ${where}
        ORDER BY ${order}
        LIMIT ?`,
@@ -239,6 +243,8 @@ export interface RankedPlay {
   hare_count: number;
   words_found: number;
   words_json: string;
+  /** 1 if the player has locked this game (peeked their words or revealed). */
+  revealed: number;
 }
 
 /** The player's row + rank for a game (on the chosen board), or null. */
@@ -255,8 +261,10 @@ export async function playerRank(
       `SELECT u.username AS username, p.score AS score, p.hare_score AS hare_score,
               p.hare_played AS hare_played, p.hare_count AS hare_count,
               p.words_found AS words_found,
-              p.words_json AS words_json, p.finished_at AS finished_at
+              p.words_json AS words_json, p.finished_at AS finished_at,
+              (r.user_id IS NOT NULL) AS revealed
        FROM plays p JOIN users u ON u.id = p.user_id
+       LEFT JOIN reveals r ON r.user_id = p.user_id AND r.game_id = p.game_id
        WHERE p.game_id = ? AND p.user_id = ? ${where}`,
     )
     .bind(gameId, userId)
@@ -281,6 +289,7 @@ export async function playerRank(
     hare_count: play.hare_count,
     words_found: play.words_found,
     words_json: play.words_json,
+    revealed: play.revealed,
   };
 }
 
@@ -463,4 +472,32 @@ export async function revealsInRange(
     .bind(userId, from, to)
     .all<{ game_id: string }>();
   return results.map((row) => row.game_id);
+}
+
+/** Cached answer totals for the dates in [from, to] (the calendar's toughness). */
+export async function dayTotalsInRange(
+  db: D1Database,
+  from: string,
+  to: string,
+): Promise<{ date: string; total: number }[]> {
+  const { results } = await db
+    .prepare("SELECT date, total FROM day_totals WHERE date >= ? AND date <= ?")
+    .bind(from, to)
+    .all<{ date: string; total: number }>();
+  return results;
+}
+
+/** Persist computed day totals so later calendar loads don't recompute them. */
+export async function insertDayTotals(
+  db: D1Database,
+  rows: { date: string; total: number }[],
+): Promise<void> {
+  if (rows.length === 0) return;
+  await db.batch(
+    rows.map((row) =>
+      db
+        .prepare("INSERT OR REPLACE INTO day_totals (date, total) VALUES (?, ?)")
+        .bind(row.date, row.total),
+    ),
+  );
 }
