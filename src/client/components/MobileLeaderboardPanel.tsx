@@ -2,7 +2,6 @@ import { Component } from "preact";
 import { route } from "preact-router";
 import { AppContext, type AppContextValue } from "../context";
 import { gameDateString } from "../time";
-import { MIN_GAME_DATE } from "../../shared/config";
 import { MIN_WORD_LENGTH } from "../../shared/engine";
 import type { AllTimeRow, AnswerCount, Board, LeaderboardRow } from "../../shared/types";
 import { cx } from "../cx";
@@ -268,7 +267,6 @@ export class MobileLeaderboardPanel extends Component<Props, State> {
             <input
               type="date"
               class="datepicker"
-              min={MIN_GAME_DATE}
               max={today}
               value={date}
               aria-label="Pick a date"

@@ -2,7 +2,6 @@ import { Component } from "preact";
 import { route } from "preact-router";
 import { AppContext, type AppContextValue } from "../context";
 import { gameDateString } from "../time";
-import { MIN_GAME_DATE } from "../../shared/config";
 import type { Board, LeaderboardRow } from "../../shared/types";
 import { cx } from "../cx";
 import { LeaderboardTable } from "../components/LeaderboardTable";
@@ -138,7 +137,6 @@ export class ArchiveScreen extends Component<Props, State> {
           <input
             type="date"
             class="datepicker"
-            min={MIN_GAME_DATE}
             max={today}
             value={date}
             aria-label="Pick a date"

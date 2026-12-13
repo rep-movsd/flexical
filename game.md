@@ -147,7 +147,7 @@ found words and on leaderboard rows.
 
 ## Leaderboards
 
-- **Per-game board (Archive):** pick a date (from 2026-01-01 to today) and toggle
+- **Per-game board (Archive):** pick a date (any past date) and toggle
   **Hares** (timed scores) or **Tortoises** (totals). Shows that game's **top 10**,
   plus your own row if you're outside the top 10. Each row shows the player, the
   score, the ☀ badge, and a **peek** button.

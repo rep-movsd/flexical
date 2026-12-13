@@ -98,7 +98,6 @@ export class CalendarScreen extends Component<{}, State> {
     const today = gameDateString();
     const byDate = new Map<string, CalendarDay>((data?.days ?? []).map((d) => [d.date, d]));
     const lastPlayed = data?.lastPlayed ?? null;
-    const minMonth = data ? monthOf(data.minDate) : null;
     const maxMonth = data ? monthOf(data.maxDate) : null;
 
     return (
@@ -108,7 +107,6 @@ export class CalendarScreen extends Component<{}, State> {
             type="button"
             class="cal__nav"
             aria-label="Previous month"
-            disabled={minMonth !== null && month <= minMonth}
             onClick={() => this.load(addMonths(month, -1))}
           >
             <Icon name="back" size={18} />
@@ -157,7 +155,7 @@ export class CalendarScreen extends Component<{}, State> {
             {monthGrid(month).map((cell, index) => {
               if (!cell) return <span class="cal__day cal__day--empty" key={`empty-${index}`} />;
               const day = byDate.get(cell);
-              const out = !data || cell < data.minDate || cell > data.maxDate;
+              const out = !data || cell > data.maxDate;
               const band = day ? toughBand(day.total) : null;
               const play = day?.play ?? null;
               return (
@@ -175,12 +173,19 @@ export class CalendarScreen extends Component<{}, State> {
                   )}
                   disabled={out}
                   title={
-                    day ? `${cell} · ${day.total} words${play ? ` · ${play.score} pts` : ""}` : cell
+                    day
+                      ? `${cell} · ${day.total} words${play ? ` · ${play.score} pts` : ""}${day.revealed ? " · revealed" : ""}`
+                      : cell
                   }
                   onClick={() => !out && this.open(cell)}
                 >
                   <span class="cal__num">{Number(cell.slice(8))}</span>
                   {play && <span class="cal__mark">{play.crown ? "👑" : "🐢"}</span>}
+                  {day?.revealed && (
+                    <span class="cal__eye" title="Revealed">
+                      <Icon name="eye" size={12} />
+                    </span>
+                  )}
                 </button>
               );
             })}

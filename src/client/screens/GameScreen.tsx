@@ -121,6 +121,8 @@ export class GameScreen extends Component<Props, State> {
   private saveTimer?: ReturnType<typeof setTimeout>;
   private ticker?: ReturnType<typeof setInterval>;
   private flagTimer?: ReturnType<typeof setTimeout>;
+  /** Clears an invalid-word message after a beat (non-testers only). */
+  private messageTimer?: ReturnType<typeof setTimeout>;
   /** Bumped on each save so a slower earlier response can't overwrite a newer one. */
   private saveSeq = 0;
 
@@ -144,6 +146,7 @@ export class GameScreen extends Component<Props, State> {
     if (this.saveTimer) clearTimeout(this.saveTimer);
     if (this.ticker) clearInterval(this.ticker);
     if (this.flagTimer) clearTimeout(this.flagTimer);
+    if (this.messageTimer) clearTimeout(this.messageTimer);
   }
 
   /** Best-effort flush when the page is being hidden or closed. */
@@ -239,6 +242,7 @@ export class GameScreen extends Component<Props, State> {
 
   private async load(date?: string): Promise<void> {
     this.alive = true;
+    this.clearMessageTimer();
     this.setState({ ...EMPTY });
 
     const { api } = this.context as AppContextValue;
@@ -458,16 +462,37 @@ export class GameScreen extends Component<Props, State> {
     }, 450);
   };
 
+  /** Cancel a pending auto-clear of an invalid-word message. */
+  private clearMessageTimer = (): void => {
+    if (this.messageTimer) {
+      clearTimeout(this.messageTimer);
+      this.messageTimer = undefined;
+    }
+  };
+
   private tryWord = (): void => {
     const { draft, game, dict, found, locked, hareDone } = this.state;
     if (!game || !dict || locked || hareDone) return;
     const word = draft.trim().toLowerCase();
     if (!word) return;
+    this.clearMessageTimer();
 
     const shown = word.toUpperCase();
+    const isTester = hasRole(
+      (this.context as AppContextValue).store.session?.roles ?? 0,
+      ROLES.tester,
+    );
     const fail = (tone: "warn" | "err", unknown = false): void => {
       beep();
+      this.clearMessageTimer();
       this.setState({ message: { word: shown, tone, unknown }, draft: "" });
+      // Non-testers get a brief flash: the rejected word clears itself so it
+      // doesn't linger. Testers keep it, since they may flag it.
+      if (!isTester) {
+        this.messageTimer = setTimeout(() => {
+          if (this.alive) this.setState({ message: null });
+        }, 1000);
+      }
     };
 
     if (word.length < MIN_WORD_LENGTH) return fail("err");

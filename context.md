@@ -105,8 +105,8 @@ last-played day ringed. It's reached from the top-bar date button and backed by
 - **Peek locking is off during testing.** `REVEAL_LOCKS` in `src/server/config.ts`
   is `false`, so peeking returns words without recording a lock. Flip it (with a
   fresh DB) before launch.
-- **Games are bounded by date.** Any date has a game (the seed is a hash of the
-  date), but requests are restricted to `MIN_GAME_DATE` (`2026-01-01`) → today.
+- **Any past date has a game.** The seed is a hash of the date, so any date can
+  be generated on demand; only future dates are rejected.
 - **Answer counts are precomputed** at game creation into
   `games.answer_counts_json`; backfilled lazily for older games. They power the
   `found / total` display.

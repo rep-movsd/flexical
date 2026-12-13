@@ -450,3 +450,17 @@ export async function latestPlayDate(db: D1Database, userId: string): Promise<st
     .first<{ date: string | null }>();
   return row?.date ?? null;
 }
+
+/** Game ids (dates) the player has revealed/locked within [from, to]. */
+export async function revealsInRange(
+  db: D1Database,
+  userId: string,
+  from: string,
+  to: string,
+): Promise<string[]> {
+  const { results } = await db
+    .prepare("SELECT game_id FROM reveals WHERE user_id = ? AND game_id >= ? AND game_id <= ?")
+    .bind(userId, from, to)
+    .all<{ game_id: string }>();
+  return results.map((row) => row.game_id);
+}

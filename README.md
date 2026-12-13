@@ -167,8 +167,7 @@ local day.
 
 `me` on the game endpoints is `{ played, revealed, locked, score, bestScore,
 words, badges, badgeWords }` or `null` for anonymous visitors. `words` keeps the
-order they were found. Game dates are restricted to `2026-01-01` → today
-(`MIN_GAME_DATE`); anything else is `400`.
+order they were found. Any past date is playable; only future dates are `403`.
 
 **Peek locking is currently disabled** (`REVEAL_LOCKS = false` in
 `src/server/config.ts`): peeking returns the words but records no lock. Enable it

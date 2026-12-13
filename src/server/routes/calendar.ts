@@ -1,6 +1,5 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../env";
-import { MIN_GAME_DATE } from "../config";
 import { gameDate } from "../time";
 import { getDictionary } from "../dictionary";
 import {
@@ -14,7 +13,7 @@ import {
 } from "../../shared/engine";
 import { dayAfter, monthOf } from "../../shared/calendar";
 import { rateLimit } from "../rate-limit";
-import { gamesInRange, latestPlayDate, playsInRange } from "../db/repo";
+import { gamesInRange, latestPlayDate, playsInRange, revealsInRange } from "../db/repo";
 import type { CalendarDay, CalendarResponse } from "../../shared/types";
 
 export const calendarRoutes = new Hono<AppEnv>();
@@ -42,7 +41,7 @@ calendarRoutes.get("/", calendarLimit, async (c) => {
   const month = MONTH_RE.test(requested) ? requested : monthOf(today);
 
   const start = `${month}-01`;
-  const from = start < MIN_GAME_DATE ? MIN_GAME_DATE : start;
+  const from = start;
   const end = monthEnd(month);
   const to = end > today ? today : end;
 
@@ -51,14 +50,16 @@ calendarRoutes.get("/", calendarLimit, async (c) => {
   const lastPlayed = user ? await latestPlayDate(db, user.id) : null;
 
   if (from > to) {
-    const empty: CalendarResponse = { month, minDate: MIN_GAME_DATE, maxDate: today, lastPlayed, days: [] };
+    const empty: CalendarResponse = { month, maxDate: today, lastPlayed, days: [] };
     return c.json(empty);
   }
 
-  const [gameRows, playRows] = await Promise.all([
+  const [gameRows, playRows, revealRows] = await Promise.all([
     gamesInRange(db, from, to),
     user ? playsInRange(db, user.id, from, to) : Promise.resolve([]),
+    user ? revealsInRange(db, user.id, from, to) : Promise.resolve([]),
   ]);
+  const revealed = new Set(revealRows);
 
   const totals = new Map<string, number>();
   for (const row of gameRows) {
@@ -87,9 +88,10 @@ calendarRoutes.get("/", calendarLimit, async (c) => {
             crown: total > 0 && play.words_found >= total,
           }
         : null,
+      revealed: revealed.has(date),
     });
   }
 
-  const response: CalendarResponse = { month, minDate: MIN_GAME_DATE, maxDate: today, lastPlayed, days };
+  const response: CalendarResponse = { month, maxDate: today, lastPlayed, days };
   return c.json(response);
 });

@@ -192,14 +192,14 @@ export interface CalendarDay {
   total: number;
   /** The viewer's run, or null if they didn't play. */
   play: CalendarPlay | null;
+  /** The viewer revealed (or peeked and locked) this game. */
+  revealed: boolean;
 }
 
 /** A month of calendar data for the viewer. */
 export interface CalendarResponse {
   /** The requested month, YYYY-MM. */
   month: string;
-  /** Earliest playable date. */
-  minDate: string;
   /** Latest playable date (today). */
   maxDate: string;
   /** The viewer's most recent played date, if any. */

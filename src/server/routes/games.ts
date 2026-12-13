@@ -3,7 +3,7 @@ import type { AppEnv } from "../env";
 import { getDictionary } from "../dictionary";
 import { ensureGame } from "../games";
 import { gameDate } from "../time";
-import { MIN_GAME_DATE, REVEAL_LOCKS } from "../config";
+import { REVEAL_LOCKS } from "../config";
 import { rateLimit } from "../rate-limit";
 import {
   classifyWords,
@@ -37,9 +37,9 @@ import {
 
 export const gameRoutes = new Hono<AppEnv>();
 
-/** A date is playable if it is a real YYYY-MM-DD within [MIN_GAME_DATE, today]. */
+/** A date is playable if it is a real YYYY-MM-DD that isn't in the future. */
 function playableDate(id: string, today: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(id) && id >= MIN_GAME_DATE && id <= today;
+  return /^\d{4}-\d{2}-\d{2}$/.test(id) && id <= today;
 }
 
 function parseBoard(value: string | undefined): Board {
@@ -147,7 +147,6 @@ gameRoutes.post("/:id/words", saveLimit, async (c) => {
   const game = await getGame(db, id);
   if (!game) return c.json({ error: "not_found" }, 404);
   if (id > today) return c.json({ error: "future_game", message: "That game isn't available yet." }, 403);
-  if (id < MIN_GAME_DATE) return c.json({ error: "invalid_date", message: "That game date is out of range." }, 400);
   if (user && (await hasRevealed(db, user.id, id))) {
     return c.json({ error: "revealed", message: "You revealed this game, so it's locked." }, 403);
   }

@@ -1677,6 +1677,16 @@ button.found__word:active {
   line-height: 1;
 }
 
+/* A revealed/locked game: a small eye in the corner. */
+.cal__eye {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  color: var(--accent-2);
+}
+
 /* Toughness: fewer answers = tougher = brighter. */
 .cal__day--tough-1 {
   background: color-mix(in srgb, var(--sun) 52%, var(--bg-elev));
