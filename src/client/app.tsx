@@ -79,6 +79,7 @@ export class App extends Component<{}, State> {
             <Route path="/archive" component={ArchiveScreen} />
             <Route path="/archive/:date" component={ArchiveScreen} />
             <Route path="/calendar" component={CalendarScreen} />
+            <Route path="/calendar/:date" component={CalendarScreen} />
             <Route path="/leaderboard" component={LeaderboardScreen} />
             <Route path="/opponents" component={OpponentsScreen} />
             <Route path="/signin" component={AuthScreen} />

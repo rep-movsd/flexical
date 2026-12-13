@@ -31,11 +31,9 @@ export class Shell extends Component<{ children?: ComponentChildren }, State> {
     const accountLabel = session?.username ?? "Profile";
 
     const today = gameDateString();
-    let title = "Today";
-    if (path.startsWith("/play/")) {
-      const date = path.slice("/play/".length);
-      title = date === today ? "Today" : date;
-    }
+    let gameDate = today;
+    if (path.startsWith("/play/")) gameDate = path.slice("/play/".length);
+    const title = gameDate === today ? "Today" : gameDate;
 
     return (
       <div class="shell">
@@ -46,7 +44,7 @@ export class Shell extends Component<{ children?: ComponentChildren }, State> {
               class="mtopbar__datebtn"
               title="Open the calendar"
               aria-label="Open the calendar"
-              onClick={() => route("/calendar")}
+              onClick={() => route(`/calendar/${gameDate}`)}
             >
               {title}
             </button>

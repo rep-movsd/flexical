@@ -14,6 +14,11 @@ interface State {
   data: CalendarResponse | null;
 }
 
+interface Props {
+  /** Route param for `/calendar/:date` — open on that date's month. */
+  date?: string;
+}
+
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MONTH_NAMES = [
   "January",
@@ -49,11 +54,11 @@ function monthLabel(month: string): string {
  * found every word (👑); tougher games (fewer answers) are shaded brighter. The
  * last day played is ringed, and Today/Last-played jump buttons are provided.
  */
-export class CalendarScreen extends Component<{}, State> {
+export class CalendarScreen extends Component<Props, State> {
   static contextType = AppContext;
 
   state: State = {
-    month: monthOf(gameDateString()),
+    month: monthOf(this.props.date ?? gameDateString()),
     loading: true,
     error: null,
     data: null,
@@ -64,6 +69,12 @@ export class CalendarScreen extends Component<{}, State> {
 
   componentDidMount(): void {
     this.load(this.state.month);
+  }
+
+  componentWillReceiveProps(next: Props): void {
+    if (next.date !== this.props.date) {
+      this.load(next.date ? monthOf(next.date) : monthOf(gameDateString()));
+    }
   }
 
   componentWillUnmount(): void {
